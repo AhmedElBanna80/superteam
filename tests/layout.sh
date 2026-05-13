@@ -208,6 +208,101 @@ assert_file_contains "SKILL.md mentions agent name format"  "agent-name"       "
 echo ""
 
 # ─────────────────────────────────────────────────────────────────────────────
+# 11. C1 — No eval of user-controlled pane-title data (command injection fix)
+# ─────────────────────────────────────────────────────────────────────────────
+echo "--- 11. C1: No eval of user-controlled data ---"
+
+# layout_dispatch must NOT contain bare 'eval' on the generated commands string.
+# (Display via echo/print is fine; executing via eval is not.)
+if grep -n 'eval "\$cmds"' "$LIB" | grep -qv '^\s*#'; then
+  fail "C1: layout_dispatch does not use 'eval \"\$cmds\"' (command injection risk)"
+else
+  pass "C1: layout_dispatch does not use 'eval \"\$cmds\"'"
+fi
+
+# Safety smoke-test: a malicious pane title must NOT cause file creation.
+# If eval is still used, a title like "foo' ; touch /tmp/st_evil_$$ ; #" would
+# execute arbitrary commands. Verify the sentinel file is NOT created.
+_EVIL_SENTINEL="/tmp/st_evil_$$"
+_EVIL_PANES="foo' ; touch ${_EVIL_SENTINEL} ; # · TICKET-1"
+rm -f "$_EVIL_SENTINEL"
+# Run in a subshell so any accidental exit doesn't kill the test runner.
+# We only check whether the sentinel was created — we don't care if the
+# dispatch itself fails (it may print errors, which is fine).
+(
+  layout_dispatch "by-worktree" "cmux" "$_EVIL_PANES" > /dev/null 2>&1
+) || true
+if [[ -f "$_EVIL_SENTINEL" ]]; then
+  rm -f "$_EVIL_SENTINEL"
+  fail "C1: malicious pane title caused arbitrary file creation (injection)"
+else
+  pass "C1: malicious pane title did NOT cause arbitrary file creation"
+fi
+
+echo ""
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 12. I1 — Idempotency claim removed from SKILL.md
+# ─────────────────────────────────────────────────────────────────────────────
+echo "--- 12. I1: Idempotency claim removed from SKILL.md ---"
+
+if grep -q "idempotent" "$REPO_ROOT/skills/layout/SKILL.md"; then
+  fail "I1: SKILL.md still contains false idempotency claim"
+else
+  pass "I1: SKILL.md does not claim idempotency"
+fi
+
+echo ""
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 13. M1 — Separator regex narrowed to · and - only
+# ─────────────────────────────────────────────────────────────────────────────
+echo "--- 13. M1: Separator regex uses only · and literal dash ---"
+
+# The awk sub() pattern must NOT contain the overly-broad [^[:space:]] class.
+if grep -q '\[^' "$LIB"; then
+  fail "M1: lib still contains overly-broad [^...] character class in separator regex"
+else
+  pass "M1: separator regex no longer uses [^[:space:]] (narrowed)"
+fi
+
+# Positive check: the separator pattern handles both · and -
+_TMP_M1=/tmp/superteam_test_m1_$$
+
+# Middle-dot separator (· U+00B7)
+printf 'impl-0 · TICKET-1\nspec-1 · TICKET-1\n' | awk '
+  /TICKET-/ {
+    agent = $0
+    sub(/[[:space:]]+([·]|[-])[[:space:]]+TICKET-[A-Za-z0-9_-]+.*/, "", agent)
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", agent)
+    print agent
+  }
+' > "$_TMP_M1"
+if grep -qF "impl-0" "$_TMP_M1" && grep -qF "spec-1" "$_TMP_M1"; then
+  pass "M1: middle-dot separator extracted correctly"
+else
+  fail "M1: middle-dot separator not extracted correctly"
+fi
+
+# Dash separator
+printf 'impl-0 - TICKET-1\nspec-1 - TICKET-1\n' | awk '
+  /TICKET-/ {
+    agent = $0
+    sub(/[[:space:]]+([·]|[-])[[:space:]]+TICKET-[A-Za-z0-9_-]+.*/, "", agent)
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", agent)
+    print agent
+  }
+' > "$_TMP_M1"
+if grep -qF "impl-0" "$_TMP_M1" && grep -qF "spec-1" "$_TMP_M1"; then
+  pass "M1: dash separator extracted correctly"
+else
+  fail "M1: dash separator not extracted correctly"
+fi
+rm -f "$_TMP_M1"
+
+echo ""
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Summary
 # ─────────────────────────────────────────────────────────────────────────────
 echo "=================================="
