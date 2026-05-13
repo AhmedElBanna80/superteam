@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.2...superteam-v0.5.0) (2026-05-13)
+
+
+### Features
+
+* **gc:** add /superteam:gc command with TDD tests ([bf1ee0e](https://github.com/AhmedElBanna80/superteam/commit/bf1ee0ed111cb3225184c7ffac21d33bdbc137c2))
+* initial release — 4 superpowers-disciplined agents for cmux claude-teams ([9dbfc75](https://github.com/AhmedElBanna80/superteam/commit/9dbfc75ae29d9f192146b068471fcdb28f2997c5))
+* layout skill with by-worktree + flat modes ([24e49c6](https://github.com/AhmedElBanna80/superteam/commit/24e49c663a484839bebdba77198faa65c4f3b5a2))
+* **setup:** detect plugin install path; edit plugin cache instead of ~/.claude/agents/ ([75572b5](https://github.com/AhmedElBanna80/superteam/commit/75572b5b4140fc4a306e028e0235edd6ca30b2a8))
+* **ship:** add /superteam:ship command with TDD test ([ca7c260](https://github.com/AhmedElBanna80/superteam/commit/ca7c26022472ec2cda001dc0cdb498c92482438b))
+* **TICKET-0:** add planner extra tools, layout prompt, CHANGELOG; patch plugin cache ([9e928da](https://github.com/AhmedElBanna80/superteam/commit/9e928da9a819452390c54c8590722d76ce43d819))
+* **TICKET-0:** F1-F4+F6 agent reliability fixes ([151b5ea](https://github.com/AhmedElBanna80/superteam/commit/151b5ea634ee31a0b38fd3dbe97729dca390a537))
+* **ticket-1:** add /superteam:status command and SessionStart hook (GREEN) ([52ea53b](https://github.com/AhmedElBanna80/superteam/commit/52ea53b8a2f4e092ae96b44ba7b8c7a8144a8873))
+* **ticket-6:** add /superteam:teardown multiplexer-aware command ([962663f](https://github.com/AhmedElBanna80/superteam/commit/962663fbe43c29dd427a50aaafac4829d9bbfd35))
+* **ticket-cmd:** add /superteam:ticket command with 4-phase planning flow ([e305c8f](https://github.com/AhmedElBanna80/superteam/commit/e305c8f5b5ff5bdb7bc4a252008a781cb8234e72))
+
+
+### Bug Fixes
+
+* address C1/I1/M1 code-review issues ([34147e5](https://github.com/AhmedElBanna80/superteam/commit/34147e5ec6530334b6a9eb745fef1096c392a180))
+* cd into a fresh mktemp dir for both no-state cases. ([a57098e](https://github.com/AhmedElBanna80/superteam/commit/a57098e5c83210517c61cdcecacfb3186f39e054))
+* **plugin:** correct hooks schema (unbreaks plugin install) ([46d1b11](https://github.com/AhmedElBanna80/superteam/commit/46d1b11be17b5e42b3e0f4abd19b874d73c39617))
+* **plugin:** correct hooks schema to match Claude Code plugin format ([52aea4f](https://github.com/AhmedElBanna80/superteam/commit/52aea4f38882b0ef3b0a9aaae3205f816f05b57d))
+* **ship:** read verdict from .description; fix heredoc variable expansion ([af1fc60](https://github.com/AhmedElBanna80/superteam/commit/af1fc60d20c774d05cbe8ed72b9c5be44c3a3946))
+* **ticket-1:** fix stage-detection bug, grep -E portability, and set -e ([69b53f5](https://github.com/AhmedElBanna80/superteam/commit/69b53f569db446b94e3f2a6635b06d8c1b3c8331))
+
 ## [0.4.2](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.1...superteam-v0.4.2) (2026-05-13)
 
 
