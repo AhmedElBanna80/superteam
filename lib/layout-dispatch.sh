@@ -7,8 +7,8 @@
 # Public API:
 #   validate_layout_mode <mode>           → exit 0 (valid) or 1 (invalid)
 #   parse_ticket_groups  <pane-titles>    → "TICKET-N: agent-a agent-b ..." lines
-#   get_layout_commands  <mode> <mux> <pane-titles>  → shell commands to run
-#   layout_dispatch      <mode> <mux> <pane-titles>  → execute commands
+#   get_layout_commands  <mode> <mux> <pane-titles>  → printable command list (display only)
+#   layout_dispatch      <mode> <mux> <pane-titles>  → execute mux commands directly (no eval)
 
 # ---------------------------------------------------------------------------
 # validate_layout_mode <mode>
@@ -49,10 +49,11 @@ parse_ticket_groups() {
       }
       if (ticket == "") next
 
-      # Extract agent name: everything before the separator
+      # Extract agent name: everything before the separator.
+      # Separator is ONLY middle-dot (·) or ASCII dash (-) — no broader class.
       agent = $0
-      # Remove " · TICKET-..." or " - TICKET-..." suffix
-      sub(/[[:space:]]+([-]|[^[:space:]])[[:space:]]+TICKET-[A-Za-z0-9_-]+.*/, "", agent)
+      # Remove " · TICKET-..." or " - TICKET-..." suffix (literal · or -)
+      sub(/[[:space:]]+([·]|[-])[[:space:]]+TICKET-[A-Za-z0-9_-]+.*/, "", agent)
       # Trim leading/trailing whitespace
       gsub(/^[[:space:]]+|[[:space:]]+$/, "", agent)
       if (agent == "") next
@@ -172,8 +173,83 @@ get_layout_commands() {
 }
 
 # ---------------------------------------------------------------------------
+# _layout_dispatch_flat <multiplexer>
+# No-op for flat mode — panes stay as-is.
+# ---------------------------------------------------------------------------
+_layout_dispatch_flat() {
+  echo "Layout: flat (unchanged)"
+}
+
+# ---------------------------------------------------------------------------
+# _layout_dispatch_by_worktree <multiplexer> <pane-titles>
+# Calls mux commands directly — no eval, no string interpolation of
+# user-controlled data into shell. Agent names and ticket IDs are passed
+# as separate arguments to each command, never concatenated into a string
+# that is then interpreted by a shell.
+# ---------------------------------------------------------------------------
+_layout_dispatch_by_worktree() {
+  local mux="${1:-cmux}"
+  local pane_titles="${2:-}"
+
+  local groups_file
+  groups_file=$(mktemp)
+  parse_ticket_groups "$pane_titles" > "$groups_file"
+
+  while IFS= read -r group_line; do
+    [[ -z "$group_line" ]] && continue
+
+    local ticket agents_str agent
+    ticket=$(echo "$group_line" | cut -d: -f1)
+    agents_str=$(echo "$group_line" | cut -d: -f2- | xargs)
+
+    echo "# Grouping ticket: $ticket"
+
+    case "$mux" in
+      cmux)
+        # Each argument is a separate word — no shell re-parsing of values.
+        cmux new-split horizontal --name "${ticket}-group" 2>/dev/null || \
+          echo "# (cmux new-split skipped — group may already exist)"
+        for agent in $agents_str; do
+          cmux move-surface --surface "${agent}" --pane "${ticket}-group" 2>/dev/null || \
+            echo "# (cmux move-surface skipped for ${agent})"
+        done
+        ;;
+      tmux)
+        local anchor_pane_id=""
+        for agent in $agents_str; do
+          local pane_id
+          pane_id=$(tmux list-panes -a -F '#{pane_title} #{pane_id}' 2>/dev/null \
+            | awk -v a="$agent" '$1 == a {print $2; exit}')
+          if [[ -z "$anchor_pane_id" ]]; then
+            anchor_pane_id="$pane_id"
+            echo "# $agent is anchor pane ($pane_id) for $ticket"
+          elif [[ -n "$pane_id" && -n "$anchor_pane_id" ]]; then
+            tmux join-pane -s "$pane_id" -t "$anchor_pane_id" 2>/dev/null || \
+              echo "# (tmux join-pane skipped for ${agent})"
+          fi
+        done
+        ;;
+      iterm2)
+        osascript -e 'tell application "iTerm2" to tell current window to create tab with default profile' \
+          2>/dev/null || echo "# (iTerm2 tab creation skipped)"
+        for agent in $agents_str; do
+          osascript -e 'tell application "iTerm2" to tell current window to tell current tab to split horizontally with default profile' \
+            2>/dev/null || echo "# (iTerm2 split skipped for ${agent})"
+        done
+        ;;
+      *)
+        echo "# Multiplexer '$mux' not supported for direct dispatch — skipping"
+        ;;
+    esac
+  done < "$groups_file"
+
+  rm -f "$groups_file"
+}
+
+# ---------------------------------------------------------------------------
 # layout_dispatch <mode> <multiplexer> <pane-titles>
-# Executes the commands returned by get_layout_commands.
+# Executes layout without eval: calls mux binaries directly with quoted args.
+# User-controlled pane titles never flow through shell string interpretation.
 # ---------------------------------------------------------------------------
 layout_dispatch() {
   local mode="${1:-flat}"
@@ -182,13 +258,18 @@ layout_dispatch() {
 
   validate_layout_mode "$mode" || return 1
 
-  local cmds
-  cmds=$(get_layout_commands "$mode" "$mux" "$pane_titles")
-
   echo "=== superteam:layout $mode ($mux) ==="
-  echo "$cmds"
   echo ""
-  echo "Executing layout commands..."
-  eval "$cmds"
+
+  case "$mode" in
+    flat)
+      _layout_dispatch_flat "$mux"
+      ;;
+    by-worktree)
+      _layout_dispatch_by_worktree "$mux" "$pane_titles"
+      ;;
+  esac
+
+  echo ""
   echo "Layout applied: $mode"
 }

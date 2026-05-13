@@ -175,7 +175,9 @@ end tell
 
 ## Re-arrange on demand
 
-Invoking `superteam:layout <mode>` against an already-running team moves existing panes without re-spawning. The skill is **idempotent**: running it twice produces the same result.
+Invoking `superteam:layout <mode>` against an already-running team moves existing panes without re-spawning.
+
+> **Note:** Running `by-worktree` mode twice may create duplicate groups if the multiplexer does not detect that a group already exists. If that happens, close the duplicate group manually and re-run. `flat` mode is always safe to invoke multiple times.
 
 ---
 
