@@ -1,0 +1,9 @@
+{
+  "id": "2",
+  "subject": "spec-review(TICKET-1)",
+  "description": "WORKTREE: /tmp/test\nReview impl.",
+  "activeForm": "Spec-reviewing TICKET-1",
+  "status": "pending",
+  "blocks": ["3"],
+  "blockedBy": ["1"]
+}

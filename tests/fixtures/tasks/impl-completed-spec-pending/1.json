@@ -1,0 +1,8 @@
+{
+  "id": "1",
+  "subject": "impl(TICKET-3): regression test ticket",
+  "description": "WORKTREE: /tmp/test",
+  "status": "completed",
+  "blocks": ["2"],
+  "blockedBy": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "2",
+  "subject": "spec-review(TICKET-3)",
+  "description": "WORKTREE: /tmp/test",
+  "status": "pending",
+  "blocks": ["3"],
+  "blockedBy": ["1"]
+}
