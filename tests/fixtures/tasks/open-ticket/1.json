@@ -1,0 +1,9 @@
+{
+  "id": "1",
+  "subject": "impl(TICKET-1): /superteam:status command",
+  "description": "WORKTREE: /tmp/test\nSpec here.",
+  "activeForm": "Implementing TICKET-1",
+  "status": "in-progress",
+  "blocks": ["2"],
+  "blockedBy": []
+}

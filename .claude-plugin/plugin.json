@@ -2,6 +2,9 @@
   "name": "superteam",
   "description": "Four superpowers-disciplined Claude Code subagent definitions (superteam-planner, superteam-implementer, superteam-spec-reviewer, superteam-code-reviewer) for running a TDD-driven feature-development pipeline as a native Agent Team. Encodes red-green-refactor, verification-before-completion, hook-bypass prohibition, and per-ticket git worktree isolation. Multiplexer-agnostic — runs under cmux, tmux, iTerm2, or in-process display. Ships an interactive /superteam:setup wizard for choosing multiplexer + per-agent model.",
   "version": "0.4.0-alpha",
+  "hooks": {
+    "SessionStart": "hooks/session-start.sh"
+  },
   "author": {
     "name": "Ahmed El Banna",
     "email": "ahmed.henidy@alpheya.com"
