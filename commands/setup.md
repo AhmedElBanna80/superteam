@@ -59,7 +59,21 @@ Use `AskUserQuestion` with:
 
 Save the answer as `MULTIPLEXER`.
 
-## Steps 2–5 — Per-agent model choice
+## Step 2 — Layout mode
+
+Ask the user which team layout they prefer. This is saved to `config.json` and used by the planner when spawning teammates and by `/superteam:layout` to arrange panes.
+
+Use `AskUserQuestion` with:
+
+- **Question:** "Which pane layout should the team use?"
+- **Header:** "Team layout"
+- **Options:**
+  - **flat (default)** — "One tab/pane per teammate. Simple, easy to debug individual agents."
+  - **by-worktree** — "All teammates working on the same ticket grouped into one split per ticket. Best for multiple tickets in flight."
+
+Save the answer as `LAYOUT`. Default to `flat` if not otherwise specified.
+
+## Steps 3–6 — Per-agent model choice
 
 For each of the four agents below, ask the user which Claude model to assign. Use `AskUserQuestion` for each (you can batch up to four in a single call).
 
@@ -110,6 +124,7 @@ cat > ~/.claude/superteam/config.json <<EOF
 {
   "version": "1",
   "multiplexer": "$MULTIPLEXER",
+  "layout": "$LAYOUT",
   "models": {
     "superteam-planner": "$MODEL_PLANNER",
     "superteam-implementer": "$MODEL_IMPLEMENTER",

@@ -1,7 +1,7 @@
 ---
 name: superteam-planner
 description: Lead of the superteam, a TDD-driven feature-development Agent Team. Provisions a per-ticket git worktree, drops three tasks per ticket into the shared Agent Teams task list with dependencies, and coordinates superteam-implementer, superteam-spec-reviewer, superteam-code-reviewer teammates. Multiplexer-agnostic — runs under cmux, tmux, iTerm2, or in-process.
-tools: Read, Grep, Glob, Bash, TodoWrite, TaskList, TaskGet, TaskUpdate, SendMessage
+tools: Read, Grep, Glob, Bash, TodoWrite, TaskList, TaskGet, TaskCreate, TaskUpdate, SendMessage, TeamCreate, Agent
 model: opus
 ---
 
