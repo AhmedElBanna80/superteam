@@ -33,6 +33,50 @@ That's it. The lead provisions a per-ticket worktree, drops three tasks into the
 
 Each agent definition references the relevant superpowers skills rather than embedding them, so discipline stays in one place and updates upstream automatically. The `/superteam:setup` wizard lets you override the default model per agent.
 
+## The status command
+
+`/superteam:status` reads the shared task list and renders a live, Slack-pasteable Markdown table showing every ticket's current stage, owner, and last completion-note headline.
+
+**Example output:**
+
+```
+| Ticket   | Stage       | Owner         | Status      | Last Note                          |
+|----------|-------------|---------------|-------------|-------------------------------------|
+| AUTH-1   | impl        | implementer-1 | in-progress | Writing email validation tests      |
+| INFRA-7  | spec-review | spec-reviewer | pending     | —                                   |
+
+2 ticket(s) open  ·  0 completed  ·  0 ISSUES_FOUND
+```
+
+This command is read-only — it never modifies files or creates tasks.
+
+## The SessionStart hook
+
+The `SessionStart` hook (`hooks/session-start.sh`) prints a compact 5-line digest automatically at the start of every Claude Code session when:
+
+- the current working directory contains a `.superteam/` subdirectory, **or**
+- there are open (non-completed) superteam-named tasks in `~/.claude/tasks/`.
+
+It is **silent** when no superteam state is detected — no noise on unrelated projects.
+
+**Example digest:**
+
+```
+🔖 superteam digest ──────────────────────────────
+   Open tickets : 2
+   AUTH-1  stage=impl  status=in-progress
+   INFRA-7  stage=spec-review  status=pending
+   ✓  No ISSUES_FOUND
+```
+
+If any task carries `ISSUES_FOUND` status, the digest flags it:
+
+```
+   ⚠  ISSUES_FOUND on: AUTH-1
+```
+
+The hook is registered in `.claude-plugin/plugin.json` under `hooks.SessionStart` and fires automatically — no manual invocation needed.
+
 ## The setup wizard
 
 `/superteam:setup` is an interactive command that asks:
