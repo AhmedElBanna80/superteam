@@ -1,0 +1,23 @@
+{
+  "name": "cmux-claude-team",
+  "description": "Four superpowers-disciplined Claude Code subagent definitions (cmux-planner, cmux-implementer, cmux-spec-reviewer, cmux-code-reviewer) for running a TDD-driven feature-development pipeline as a native Agent Team under `cmux claude-teams`. Encodes red-green-refactor, verification-before-completion, hook-bypass prohibition, and per-ticket git worktree isolation.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Ahmed El Banna",
+    "email": "ahmed.henidy@alpheya.com"
+  },
+  "homepage": "https://github.com/AhmedElBanna80/cmux-claude-team",
+  "repository": "https://github.com/AhmedElBanna80/cmux-claude-team",
+  "license": "MIT",
+  "keywords": [
+    "cmux",
+    "claude-teams",
+    "agent-teams",
+    "subagent",
+    "tdd",
+    "worktree",
+    "code-review",
+    "orchestration",
+    "superpowers"
+  ]
+}
