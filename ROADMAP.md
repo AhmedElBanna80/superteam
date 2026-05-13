@@ -66,6 +66,11 @@ Goal: replace manual task-list editing with one slash command per common operati
 - Invokes `superpowers:finishing-a-development-branch` skill.
 - Optional `gh pr create`, gated behind a confirmation.
 - Optional dispatch of `ci-watcher` background agent.
+- **Post-merge cleanup** (planner-owned, runs after PR merges into main):
+  - `git worktree remove <ticket-worktree>` — drop the per-ticket worktree.
+  - Send `shutdown_request` to the ticket's 3 teammates (impl-X / spec-X / code-X) so they terminate.
+  - Invoke `superteam:layout` to close the now-empty ticket group (frees the multiplexer pane).
+  - Skipped if PR not yet merged (planner polls `gh pr view <pr>` or accepts a webhook hint).
 
 ### TICKET-5 — `/superteam:gc`
 - Lists worktrees under `../superteam-*/` (or `.superteam/worktrees/`).
@@ -127,6 +132,15 @@ A single skill that the planner can call when spawning a team OR the user can in
   - At `/superteam:gc`: after removing worktrees, call the layout skill to close empty groups.
 
 ---
+
+## User-personal automation (NOT in the plugin)
+
+These belong in the maintainer's personal dotfiles / shell config — they are workflow conveniences for *this* repo's owner, not behavior we ship to plugin users.
+
+- **Auto-merge PRs that pass CI.** Use `gh pr merge <N> --auto --merge` per PR, OR enable a personal cron / GitHub Action **in a separate dotfiles repo** that auto-merges PRs labelled `auto-merge` after status checks go green. Do NOT add this workflow to `superteam/.github/workflows/`.
+- **Local post-merge cleanup script.** A personal `~/.local/bin/superteam-post-merge` helper that runs `git worktree prune`, cleans up local team task lists, etc. This is *separate* from the planner-owned cleanup that ships in `/superteam:ship` — that one runs inside the team session.
+
+The plugin keeps the same posture for everyone: opt-in `/superteam:ship` flow with explicit confirmation prompts, no implicit auto-merge.
 
 ## Backlog (post-0.4, ordered roughly by interest)
 
