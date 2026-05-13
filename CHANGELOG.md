@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.1...superteam-v0.4.2) (2026-05-13)
+
+
+### Bug Fixes
+
+* **plugin:** correct hooks schema (unbreaks plugin install) ([32f8063](https://github.com/AhmedElBanna80/superteam/commit/32f8063fef615486813a8f50ecc757920dd8e716))
+* **plugin:** correct hooks schema to match Claude Code plugin format ([f878221](https://github.com/AhmedElBanna80/superteam/commit/f878221b8956bacaeb075fa09d6dd11fa085e282))
+
 ## [0.4.1](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.0...superteam-v0.4.1) (2026-05-13)
 
 
