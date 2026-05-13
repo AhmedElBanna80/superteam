@@ -1,8 +1,47 @@
 # /superteam:setup
 
-You are running the `/superteam:setup` command. Walk the user through an interactive setup for the superteam plugin. The goal is to (1) confirm which multiplexer they'll use, (2) let them assign a model per agent type, and (3) apply their choices by rewriting the four `~/.claude/agents/superteam-*.md` files' `model:` frontmatter fields.
+You are running the `/superteam:setup` command. Walk the user through an interactive setup for the superteam plugin. The goal is to (1) confirm which multiplexer they'll use, (2) let them assign a model per agent type, and (3) apply their choices by rewriting the four `superteam-*.md` files' `model:` frontmatter fields **at the plugin's active install path** (or `~/.claude/agents/` as a fallback for manual installs).
 
 **Do not skip steps.** Each step uses the `AskUserQuestion` tool. After the user answers all questions, apply the changes in a single batch, then print the tailored launch instructions.
+
+## Step 0 — Resolve the install path
+
+**Before asking any questions**, find which superteam install is active. Two cases:
+
+1. **Plugin install (preferred):** the user ran `claude /plugin install superteam`. Files live at `~/.claude/plugins/cache/superteam/superteam/<version>/agents/`. There may be multiple versions cached; pick the most recently modified.
+2. **Manual install:** the user copied the `.md` files directly into `~/.claude/agents/`.
+
+Resolve via Bash:
+
+```bash
+# Try plugin install first (latest version directory by mtime).
+PLUGIN_BASE=$(ls -1dt ~/.claude/plugins/cache/superteam/superteam/*/agents 2>/dev/null | head -1)
+USER_BASE="$HOME/.claude/agents"
+
+if [ -n "$PLUGIN_BASE" ] && [ -f "$PLUGIN_BASE/superteam-planner.md" ]; then
+  BASE="$PLUGIN_BASE"
+  INSTALL_KIND="plugin"
+elif [ -f "$USER_BASE/superteam-planner.md" ]; then
+  BASE="$USER_BASE"
+  INSTALL_KIND="user-scope"
+else
+  echo "ERROR: superteam is not installed. Run 'claude /plugin install superteam' (preferred) or copy agents/superteam-*.md into ~/.claude/agents/ first."
+  exit 1
+fi
+echo "$BASE"
+```
+
+Save the resolved path as `BASE` and the install kind as `INSTALL_KIND`. **All subsequent file edits target `$BASE/superteam-<role>.md`.**
+
+If `INSTALL_KIND == "plugin"` **and** `~/.claude/agents/superteam-planner.md` also exists, the user has both a plugin install AND legacy manual copies in user scope — these will collide and shadow each other unreliably. Before continuing, ask whether to delete the user-scope leftovers:
+
+- **Question:** "You have superteam agent files at both ~/.claude/agents/ (legacy) and the plugin cache. They will collide. Delete the legacy user-scope copies?"
+- **Header:** "Cleanup"
+- **Options:**
+  - **Yes — delete legacy copies (Recommended)** — "Removes ~/.claude/agents/superteam-*.md. The plugin's copies become the single source of truth."
+  - **No — keep both** — "Leaves both in place. Agent discovery may be inconsistent; not recommended."
+
+If the user picks Yes, `rm -f ~/.claude/agents/superteam-*.md`.
 
 ## Step 1 — Multiplexer choice
 
@@ -22,12 +61,12 @@ Save the answer as `MULTIPLEXER`.
 
 ## Steps 2–5 — Per-agent model choice
 
-For each of the four agents below, ask the user which Claude model to assign. Use `AskUserQuestion` for each.
+For each of the four agents below, ask the user which Claude model to assign. Use `AskUserQuestion` for each (you can batch up to four in a single call).
 
 Use the same option set per question:
 
 - **claude-opus-4-7** — "Highest quality. Recommended for complex reasoning + design. Slower + more expensive."
-- **claude-sonnet-4-6 (recommended for most)** — "Balanced. Strong on mechanical TDD + reviewer work. Fast, cost-effective."
+- **claude-sonnet-4-6** — "Balanced. Strong on mechanical TDD + reviewer work. Fast, cost-effective."
 - **claude-haiku-4-5-20251001** — "Fastest + cheapest. Use only for trivial tasks. Limited reasoning."
 - **Keep current setting** — "Don't change this agent's model from what's already on disk."
 
@@ -53,15 +92,17 @@ Save each answer as `MODEL_PLANNER`, `MODEL_IMPLEMENTER`, `MODEL_SPEC_REVIEWER`,
 
 ## Step 6 — Apply the model choices
 
-For each of the four agents whose model the user changed, use the `Edit` tool on the corresponding file at `~/.claude/agents/superteam-<role>.md`. Replace the existing `model: ...` line in the YAML frontmatter with the chosen model.
+For each of the four agents whose model the user changed, use the `Edit` tool on `$BASE/superteam-<role>.md` (where `$BASE` was resolved in Step 0 — the plugin cache path if the plugin is installed, otherwise `~/.claude/agents/`). Replace the existing `model: ...` line in the YAML frontmatter with the chosen model.
 
 The line to find and replace is in the frontmatter block (between the two `---` markers at the top of each file). Find the line that starts with `model:` and replace its value.
 
-**Important:** Only edit the frontmatter's `model:` line. Do not modify any other content in the file. If a file does not exist at `~/.claude/agents/superteam-<role>.md`, surface a clear error (`The superteam plugin isn't installed at ~/.claude/agents/. Run `claude /plugin install` first.`) and abort.
+**Important:** Only edit the frontmatter's `model:` line. Do not modify any other content in the file.
 
-## Step 7 — Print tailored launch instructions
+## Step 7 — Reload + print tailored launch instructions
 
-Based on `MULTIPLEXER`, print one of the following to the user. Format as a code block they can copy.
+After all edits land, instruct the user to run `/reload-plugins` so Claude Code picks up the model changes (only required when `INSTALL_KIND == "plugin"`; manual installs are re-scanned on next session).
+
+Then print one of the following based on `MULTIPLEXER`. Format as a code block they can copy.
 
 - **cmux:**
   ```
@@ -122,6 +163,12 @@ Based on `MULTIPLEXER`, print one of the following to the user. Format as a code
        <YOUR-TICKET>: <spec>."
   ```
 
-## Step 8 — Final confirmation
+## Step 8 — Final summary
 
-Print a one-line summary: which models are assigned to which agents, and which multiplexer was selected. Then stop. Do **not** auto-launch anything.
+Print a one-line summary: which models are assigned to which agents, which multiplexer was selected, and which install path was used (`$BASE`).
+
+**If `INSTALL_KIND == "plugin"`**, add this caveat:
+
+> ⚠ The model overrides are written to the plugin cache (`$BASE`). Running `claude plugin update superteam` will reset them to the plugin's shipped defaults. Re-run `/superteam:setup` after any plugin update to re-apply your choices.
+
+Then stop. Do **not** auto-launch anything.
