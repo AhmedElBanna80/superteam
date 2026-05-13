@@ -59,7 +59,21 @@ Use `AskUserQuestion` with:
 
 Save the answer as `MULTIPLEXER`.
 
-## Steps 2–5 — Per-agent model choice
+## Step 2 — Layout mode
+
+Ask the user which team layout they prefer. This is saved to `config.json` and used by the planner when spawning teammates and by `/superteam:layout` to arrange panes.
+
+Use `AskUserQuestion` with:
+
+- **Question:** "Which pane layout should the team use?"
+- **Header:** "Team layout"
+- **Options:**
+  - **flat (default)** — "One tab/pane per teammate. Simple, easy to debug individual agents."
+  - **by-worktree** — "All teammates working on the same ticket grouped into one split per ticket. Best for multiple tickets in flight."
+
+Save the answer as `LAYOUT`. Default to `flat` if not otherwise specified.
+
+## Steps 3–6 — Per-agent model choice
 
 For each of the four agents below, ask the user which Claude model to assign. Use `AskUserQuestion` for each (you can batch up to four in a single call).
 
@@ -133,7 +147,37 @@ The line to find and replace is in the frontmatter block (between the two `---` 
 
 **Important:** Only edit the frontmatter's `model:` line. Do not modify any other content in the file.
 
-## Step 7 — Reload + print tailored launch instructions
+## Step 7 — Persist choices to ~/.claude/superteam/config.json (F6)
+
+After applying model edits, write the user's choices to `~/.claude/superteam/config.json` so that downstream commands (teardown, layout, retry, etc.) can read the persisted multiplexer and per-agent model overrides without re-prompting.
+
+Run via Bash:
+
+```bash
+mkdir -p ~/.claude/superteam
+cat > ~/.claude/superteam/config.json <<EOF
+{
+  "version": "1",
+  "multiplexer": "$MULTIPLEXER",
+  "layout": "$LAYOUT",
+  "models": {
+    "superteam-planner": "$MODEL_PLANNER",
+    "superteam-implementer": "$MODEL_IMPLEMENTER",
+    "superteam-spec-reviewer": "$MODEL_SPEC_REVIEWER",
+    "superteam-code-reviewer": "$MODEL_CODE_REVIEWER"
+  },
+  "installKind": "$INSTALL_KIND",
+  "installBase": "$BASE"
+}
+EOF
+echo "Config written to ~/.claude/superteam/config.json"
+```
+
+If any model was "Keep current setting", substitute the literal string `"keep"` for that field — downstream commands that read this file must treat `"keep"` as "do not override".
+
+Confirm the file was written: `cat ~/.claude/superteam/config.json`.
+
+## Step 9 — Reload + print tailored launch instructions
 
 After all edits land, instruct the user to run `/reload-plugins` so Claude Code picks up the model changes (only required when `INSTALL_KIND == "plugin"`; manual installs are re-scanned on next session).
 
@@ -198,7 +242,7 @@ Then print one of the following based on `MULTIPLEXER`. Format as a code block t
        <YOUR-TICKET>: <spec>."
   ```
 
-## Step 8 — Final summary
+## Step 10 — Final summary
 
 Print a one-line summary: which models are assigned to which agents, which multiplexer was selected, and which install path was used (`$BASE`).
 

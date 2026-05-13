@@ -1,0 +1,9 @@
+{
+  "multiplexer": "tmux",
+  "models": {
+    "planner": "claude-sonnet-4-6",
+    "implementer": "claude-sonnet-4-6",
+    "spec-reviewer": "claude-sonnet-4-6",
+    "code-reviewer": "claude-sonnet-4-6"
+  }
+}

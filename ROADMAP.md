@@ -21,6 +21,7 @@ Goal: get a 9-agent, 3-ticket parallel run from 33% completion to 100% completio
 | **F5** | Team + task list don't survive `cmux claude-teams --resume`. | Investigate whether this is a plugin or platform issue. If platform, document in README; if plugin, persist team config to repo's `.superteam/` for re-hydration. |
 | **F6** | Setup wizard prints the launch command but doesn't persist the user's multiplexer choice or model overrides anywhere downstream commands can read. | Write chosen multiplexer + per-agent model overrides to `~/.claude/superteam/config.json` at the end of the wizard. |
 | **F9** | F2 guardrail wording is too literal: agents read "if `blockedBy` is non-empty → idle" and refuse to proceed even when all blockers are COMPLETED. TaskGet still returns historical `blockedBy:` entries after dependencies complete. | Rewrite guardrail to: "Call TaskGet on each entry in your task's blockedBy list. If ANY of them has status `pending` or `in_progress`, idle. If all are `completed`, proceed." Add to TICKET-0 / reviewer prompt fix. |
+| **F10** | Tests depend on PWD-relative state outside their fixtures: `tests/test_session_start.sh` TEST 1 and TEST 4 ran the hook from the test's own cwd (repo root, which has a `.superteam/` directory). Passed locally because impl-2 ran from a worktree without that dir; CI failed immediately. | Hermetic-test rule: every test that runs a shell script must `cd` into a `mktemp -d` directory first (unless the test explicitly needs a fixed cwd). Add to `agents/superteam-implementer.md` discipline. Could be enforced via a `tests/conftest.sh`-style helper. |
 | **F7a** | Review issues get ignored. Today's planner re-queues a generic impl task with feedback embedded as a single string; the implementer can read it once and forget — no mechanism makes sure each issue is actually addressed. | Restructure rework task descriptions so EACH reviewer issue is its own checklist line. The implementer's completion note MUST reference every issue line and either show the fix or explain why it's deferred. Reviewer at loop-back checks the checklist before re-approving. Bake into `agents/superteam-implementer.md` and the rework task template in `commands/retry.md`. |
 | **F7b** | The original implementer doesn't get the feedback directly. Any free implementer can grab the rework task and lose context. | Planner discipline: on `ISSUES_FOUND`, re-add the impl task with `owner` pre-set to the original implementer's `agent name` (read from the prior impl task's `owner` field). Send a direct `SendMessage` to that implementer containing the verdict body. The rework task does NOT enter the free-claim pool. |
 | **F7c** | After rework, a different reviewer might pick up the re-review and miss the original context — the rework gets fresh-eyes approval that doesn't actually verify the fixes. | Planner discipline: re-review task is owner-pinned to the SAME reviewer (`spec-X` or `code-X`) who issued the original `ISSUES_FOUND` verdict. That reviewer already has the issues in their head; they must verify each one was addressed before re-approving. Implemented via owner-pinning on the re-review task, same as F7b's implementer pinning. |
@@ -65,6 +66,11 @@ Goal: replace manual task-list editing with one slash command per common operati
 - Invokes `superpowers:finishing-a-development-branch` skill.
 - Optional `gh pr create`, gated behind a confirmation.
 - Optional dispatch of `ci-watcher` background agent.
+- **Post-merge cleanup** (planner-owned, runs after PR merges into main):
+  - `git worktree remove <ticket-worktree>` — drop the per-ticket worktree.
+  - Send `shutdown_request` to the ticket's 3 teammates (impl-X / spec-X / code-X) so they terminate.
+  - Invoke `superteam:layout` to close the now-empty ticket group (frees the multiplexer pane).
+  - Skipped if PR not yet merged (planner polls `gh pr view <pr>` or accepts a webhook hint).
 
 ### TICKET-5 — `/superteam:gc`
 - Lists worktrees under `../superteam-*/` (or `.superteam/worktrees/`).
@@ -126,6 +132,15 @@ A single skill that the planner can call when spawning a team OR the user can in
   - At `/superteam:gc`: after removing worktrees, call the layout skill to close empty groups.
 
 ---
+
+## User-personal automation (NOT in the plugin)
+
+These belong in the maintainer's personal dotfiles / shell config — they are workflow conveniences for *this* repo's owner, not behavior we ship to plugin users.
+
+- **Auto-merge PRs that pass CI.** Use `gh pr merge <N> --auto --merge` per PR, OR enable a personal cron / GitHub Action **in a separate dotfiles repo** that auto-merges PRs labelled `auto-merge` after status checks go green. Do NOT add this workflow to `superteam/.github/workflows/`.
+- **Local post-merge cleanup script.** A personal `~/.local/bin/superteam-post-merge` helper that runs `git worktree prune`, cleans up local team task lists, etc. This is *separate* from the planner-owned cleanup that ships in `/superteam:ship` — that one runs inside the team session.
+
+The plugin keeps the same posture for everyone: opt-in `/superteam:ship` flow with explicit confirmation prompts, no implicit auto-merge.
 
 ## Backlog (post-0.4, ordered roughly by interest)
 
