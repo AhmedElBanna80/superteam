@@ -33,6 +33,41 @@ That's it. The lead provisions a per-ticket worktree, drops three tasks into the
 
 Each agent definition references the relevant superpowers skills rather than embedding them, so discipline stays in one place and updates upstream automatically. The `/superteam:setup` wizard lets you override the default model per agent.
 
+## The ticket command
+
+`/superteam:ticket <id> <raw-spec>` is a structured ticket-intake command for the planner. It runs four phases automatically:
+
+1. **Discovery** — reads relevant codebase context and asks the user at least one clarifying question via `AskUserQuestion`.
+2. **Refined spec** — writes `.superteam/specs/<id>.md` (sections: Context, Goals, Scope, Out-of-scope, Files-likely-touched, Verification).
+3. **Worktree provisioning** — creates `../superteam-<id>/` on a new branch `feat/<id>-<slug>` off main.
+4. **Task dispatch** — drops `impl(<id>)`, `spec-review(<id>)`, `code-review(<id>)` into the shared task list with a `blockedBy` chain; every task description embeds `WORKTREE: <abs-path>` and a pointer to the authoritative spec.
+
+**Example:**
+
+```
+/superteam:ticket AUTH-1 "add login form with email validation. Use TDD."
+```
+
+The planner will:
+1. Ask a clarifying question (e.g. "Should this integrate with an existing auth backend, or is a UI-only stub acceptable for this ticket?").
+2. Write `.superteam/specs/AUTH-1.md`.
+3. Run `git worktree add ../superteam-AUTH-1 -b feat/AUTH-1-auth-1 main`.
+4. Drop three tasks into the shared list — implementer can self-claim `impl(AUTH-1)` immediately.
+
+## The login command
+
+`/superteam:login` is an interactive login command that collects an email address and password via `AskUserQuestion`, validates the email client-side against the RFC 5322 simple pattern (no external deps), and on success prints a masked confirmation. The user has a maximum of **3 attempts** before the command aborts.
+
+**Example:**
+
+```
+/superteam:login
+```
+
+The command will:
+1. Prompt for email and password.
+2. Validate the email format (e.g. `user@example.com`). On failure, print an `Invalid email address` error and re-prompt (up to 3 attempts total).
+3. On success, print: `Logged in as a***@example.com`.
 ## The status command
 
 `/superteam:status` reads the shared task list and renders a live, Slack-pasteable Markdown table showing every ticket's current stage, owner, and last completion-note headline.
