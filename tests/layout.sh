@@ -67,6 +67,7 @@ echo ""
 # 3. Mode validation in lib/layout-dispatch.sh
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- 3. Mode validation ---"
+# shellcheck source=/dev/null
 source "$LIB"
 
 # validate_layout_mode should succeed for valid modes
