@@ -1,0 +1,201 @@
+# Skill: superteam:layout
+
+Arrange running superteam agent panes into a logical visual layout. Reads the persisted multiplexer and layout preference from `~/.claude/superteam/config.json` (`config.layout`, `config.multiplexer`). Supports two modes: **flat** and **by-worktree**.
+
+---
+
+## When to invoke this skill
+
+Explicit triggers (user says any of these):
+- "organize the layout"
+- "group agents by ticket"
+- "tidy panes"
+- `/superteam:layout <mode>`
+- "switch to flat layout"
+- "switch to by-worktree"
+
+Implicit triggers (planner-owned — NO opt-out):
+- **After team spawn**: planner MUST invoke this skill once all initial teammates are live.
+- **After `/superteam:ticket <id>`**: planner invokes again after the new ticket's 3 tasks are dropped and teammates spawned.
+- **After `/superteam:retry <ticket>`**: planner ensures the rework teammate(s) land in the existing ticket group.
+- **After `/superteam:gc`**: planner invokes to close empty groups left by removed worktrees.
+
+---
+
+## Step 0 — Prerequisite: F8 pane-title discipline
+
+Before this skill can group panes, each teammate must have renamed its terminal pane to:
+
+```
+<agent-name> · <ticket-id>
+```
+
+Example: `impl-2 · TICKET-2`, `spec-0 · TICKET-1`.
+
+Each teammate agent sets the pane title on first action via:
+
+```bash
+printf '\033]0;%s · %s\007' "$AGENT_NAME" "$TICKET_ID"
+```
+
+This FIRST RUN step is mandatory in all three teammate system prompts (implementer / spec-reviewer / code-reviewer). Without it, `parse_ticket_groups` cannot distinguish panes.
+
+The layout skill discovers pane titles by querying the multiplexer:
+
+- **cmux:** `cmux list-pane-surfaces --format '{{.Title}}'`
+- **tmux:** `tmux list-panes -a -F '#{pane_title}'`
+- **iTerm2:** `osascript -e 'tell application "iTerm2" to tell current window to tell each tab to tell each session to name'`
+
+---
+
+## Step 1 — Read persisted config
+
+```bash
+CONFIG="$HOME/.claude/superteam/config.json"
+
+if [[ -f "$CONFIG" ]]; then
+  MUX=$(jq -r '.multiplexer // "cmux"' "$CONFIG")
+  LAYOUT=$(jq -r '.["config.layout"] // "flat"' "$CONFIG")
+else
+  MUX="cmux"
+  LAYOUT="flat"
+fi
+
+# Override from argument if provided
+if [[ -n "${1:-}" ]]; then
+  LAYOUT="$1"
+fi
+```
+
+Valid values for `config.layout`: `flat`, `by-worktree`.
+
+---
+
+## Step 2 — Validate mode
+
+```bash
+source "$(dirname "$0")/../../lib/layout-dispatch.sh"
+validate_layout_mode "$LAYOUT" || exit 1
+```
+
+---
+
+## Step 3 — Collect live pane titles
+
+Collect current pane titles from the multiplexer. Each line should be in the form `agent-name · TICKET-N`.
+
+```bash
+case "$MUX" in
+  cmux)
+    PANE_TITLES=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+    ;;
+  tmux)
+    PANE_TITLES=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
+    ;;
+  iterm2)
+    # iTerm2: use osascript to enumerate session names
+    PANE_TITLES=$(osascript -e \
+      'tell application "iTerm2" to tell current window to get name of every session of every tab' \
+      2>/dev/null | tr ',' '\n' | xargs || echo "")
+    ;;
+  none|*)
+    echo "Multiplexer '$MUX' does not support pane manipulation — layout is a no-op."
+    exit 0
+    ;;
+esac
+```
+
+---
+
+## Step 4 — Apply layout
+
+```bash
+layout_dispatch "$LAYOUT" "$MUX" "$PANE_TITLES"
+```
+
+---
+
+## Mode reference
+
+### `flat` (default)
+
+One tab/pane per teammate. No structural changes are applied. This is the no-op / pass-through mode.
+
+Use case: simple debugging, single-ticket runs, or when the user prefers to manage panes manually.
+
+### `by-worktree`
+
+All teammates working on the same ticket — `impl(TICKET-N)`, `spec-review(TICKET-N)`, `code-review(TICKET-N)` — are grouped into one parent pane / split per ticket.
+
+Use case: multiple tickets in flight — watch a ticket's full pipeline at once.
+
+---
+
+## Per-multiplexer dispatch
+
+| Multiplexer | Group/split primitive | Move primitive |
+|---|---|---|
+| **cmux** | `cmux new-split <direction> --name '<ticket>-group'` | `cmux move-surface --surface '<agent>' --pane '<ticket>-group'` |
+| **tmux** | `tmux split-window` (new window per ticket group) | `tmux join-pane -s <src-pane-id> -t <dst-pane-id>` |
+| **iTerm2** | `split horizontally with default profile` via AppleScript | Move tab between split groups via `osascript` / iTerm2 Python API |
+
+### cmux example
+
+```bash
+# Group TICKET-1 agents into one split
+cmux new-split horizontal --name 'TICKET-1-group'
+cmux move-surface --surface 'impl-0'  --pane 'TICKET-1-group'
+cmux move-surface --surface 'spec-1'  --pane 'TICKET-1-group'
+cmux move-surface --surface 'code-2'  --pane 'TICKET-1-group'
+```
+
+### tmux example
+
+```bash
+# Join spec and code reviewer into the impl pane's window
+tmux join-pane -s $SPEC_PANE_ID  -t $IMPL_PANE_ID
+tmux join-pane -s $CODE_PANE_ID  -t $IMPL_PANE_ID
+```
+
+### iTerm2 (AppleScript) example
+
+```applescript
+tell application "iTerm2"
+  tell current window
+    create tab with default profile
+    tell current tab
+      split horizontally with default profile  -- spec-reviewer pane
+      split horizontally with default profile  -- code-reviewer pane
+    end tell
+  end tell
+end tell
+```
+
+---
+
+## Re-arrange on demand
+
+Invoking `superteam:layout <mode>` against an already-running team moves existing panes without re-spawning.
+
+> **Note:** Running `by-worktree` mode twice may create duplicate groups if the multiplexer does not detect that a group already exists. If that happens, close the duplicate group manually and re-run. `flat` mode is always safe to invoke multiple times.
+
+---
+
+## Config persistence
+
+The layout preference is stored in `~/.claude/superteam/config.json`:
+
+```json
+{
+  "multiplexer": "cmux",
+  "config.layout": "by-worktree",
+  "models": {
+    "planner": "claude-opus-4-7",
+    "implementer": "claude-sonnet-4-6",
+    "spec-reviewer": "claude-sonnet-4-6",
+    "code-reviewer": "claude-sonnet-4-6"
+  }
+}
+```
+
+The setup wizard (`/superteam:setup`) writes this file. The planner reads it at spawn time via `jq -r '.["config.layout"] // "flat"' ~/.claude/superteam/config.json`.
