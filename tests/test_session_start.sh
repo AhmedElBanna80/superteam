@@ -100,6 +100,16 @@ echo "TEST 6: open tasks without ISSUES_FOUND → clean status"
 output=$(SUPERTEAM_TASKS_ROOT="${FIXTURES}/open-ticket" bash "$HOOK" 2>&1)
 assert_contains "no issues line" "No ISSUES_FOUND" "$output"
 
+# ── test 7: impl=completed, spec-review=pending → digest shows spec-review ──
+# Regression for stage-detection bug: closed tasks must not pollute open-rank
+# tracking and cause the active (open) stage to be silently dropped.
+echo "TEST 7: impl=completed + spec-review=pending → active stage is spec-review"
+output=$(SUPERTEAM_TASKS_ROOT="${FIXTURES}/impl-completed-spec-pending" bash "$HOOK" 2>&1)
+assert_contains "digest printed for partially-done ticket"  "superteam digest" "$output"
+assert_contains "TICKET-3 appears in digest"               "TICKET-3"         "$output"
+assert_contains "active stage is spec-review (not impl)"   "spec-review"      "$output"
+assert_not_contains "completed impl stage not shown as active" "stage=impl" "$output"
+
 # ── summary ───────────────────────────────────────────────────────────────
 echo ""
 echo "Results: ${pass} passed, ${fail} failed"

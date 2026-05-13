@@ -47,6 +47,10 @@ assert_contains "commands/status.md" "impl|spec-review|code-review" \
 assert_contains "commands/status.md" "ISSUES_FOUND" \
   "handles ISSUES_FOUND status"
 
+# Regression: grep without -E treats \| as literal on macOS — must use grep -lE
+assert_contains "commands/status.md" "grep -lE|grep -El" \
+  "broad-scan grep uses -E flag for portable alternation"
+
 # ── hooks/session-start.sh ──────────────────────────────────────────────────
 
 echo ""
