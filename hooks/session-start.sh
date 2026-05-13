@@ -13,7 +13,7 @@
 # Usage (registered in .claude-plugin/plugin.json under hooks.SessionStart):
 #   bash hooks/session-start.sh
 
-set -uo pipefail
+set -euo pipefail
 
 TASKS_ROOT="${SUPERTEAM_TASKS_ROOT:-${HOME}/.claude/tasks}"
 
@@ -63,22 +63,33 @@ for path in paths:
     ticket = m.group(2)
     status = task.get('status', 'unknown')
 
-    entry = tickets.setdefault(ticket, {'stage': None, 'status': None, 'issues': False})
+    entry = tickets.setdefault(ticket, {
+        'stage': None, 'status': None, 'issues': False,
+        'open_rank': 99,   # lowest rank seen among OPEN tasks (separate from closed)
+        'fallback_stage': None, 'fallback_status': None,  # last closed stage seen
+    })
 
-    # Track lowest-ranked open stage per ticket (= the active/current stage).
+    # Track lowest-ranked OPEN stage per ticket (= the active/current stage).
     # impl(1) → spec-review(2) → code-review(3); lower rank = earlier in pipeline.
+    # Closed tasks are stored only as a fallback and MUST NOT influence open_rank.
     if status not in CLOSED:
         rank = STAGE_RANK.get(stage, 0)
-        prev_rank = STAGE_RANK.get(entry['stage'] or '', 99)  # 99 = none set yet
-        if rank < prev_rank:
-            entry['stage']  = stage
-            entry['status'] = status
+        if rank < entry['open_rank']:
+            entry['open_rank'] = rank
+            entry['stage']     = stage
+            entry['status']    = status
         if status == 'ISSUES_FOUND':
             entry['issues'] = True
-    elif entry['stage'] is None:
-        # All tasks for this ticket might be completed.
-        entry['stage']  = stage
-        entry['status'] = status
+    else:
+        # Record closed task as fallback in case every stage is closed.
+        entry['fallback_stage']  = stage
+        entry['fallback_status'] = status
+
+# Apply fallback: if no open stage was found, use the last closed stage.
+for d in tickets.values():
+    if d['stage'] is None and d['fallback_stage'] is not None:
+        d['stage']  = d['fallback_stage']
+        d['status'] = d['fallback_status']
 
 open_tickets = {t: d for t, d in tickets.items()
                 if d['status'] not in CLOSED and d['status'] is not None}

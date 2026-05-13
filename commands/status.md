@@ -23,7 +23,7 @@ Run the scan via Bash:
 ```bash
 find ~/.claude/tasks -maxdepth 2 -name "*.json" -type f \
   | xargs grep -l '"subject"' 2>/dev/null \
-  | xargs grep -l '"impl\|spec-review\|code-review"' 2>/dev/null
+  | xargs grep -lE '"impl|spec-review|code-review"' 2>/dev/null
 ```
 Then read each candidate file.
 
