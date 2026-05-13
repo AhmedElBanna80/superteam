@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # tests/agent-frontmatter.sh
 # CI: fails if any agent file is missing required Agent Teams tools in frontmatter.
-# Required tools: TaskList, TaskGet, TaskUpdate, SendMessage
+#
+# Common required tools (all 4 agents):
+#   TaskList, TaskGet, TaskUpdate, SendMessage
+# Planner-only extras:
+#   TaskCreate, TeamCreate, Agent
 set -euo pipefail
 
 PASS=0
 FAIL=0
 AGENTS_DIR="$(cd "$(dirname "$0")/../agents" && pwd)"
-REQUIRED_TOOLS=(TaskList TaskGet TaskUpdate SendMessage)
+COMMON_TOOLS=(TaskList TaskGet TaskUpdate SendMessage)
+PLANNER_EXTRA_TOOLS=(TaskCreate TeamCreate Agent)
 
 check_agent() {
   local file="$1"
@@ -23,7 +28,9 @@ check_agent() {
   fi
 
   local all_ok=1
-  for tool in "${REQUIRED_TOOLS[@]}"; do
+
+  # Check common tools for every agent
+  for tool in "${COMMON_TOOLS[@]}"; do
     if echo "$tools_line" | grep -qw "$tool"; then
       echo "  ok  [$name]: has $tool"
     else
@@ -32,6 +39,20 @@ check_agent() {
       all_ok=0
     fi
   done
+
+  # Check planner-only extras
+  if [[ "$name" == "superteam-planner.md" ]]; then
+    for tool in "${PLANNER_EXTRA_TOOLS[@]}"; do
+      if echo "$tools_line" | grep -qw "$tool"; then
+        echo "  ok  [$name]: has $tool (planner-extra)"
+      else
+        echo "FAIL [$name]: missing $tool (planner-extra)  (tools line: $tools_line)"
+        FAIL=$((FAIL + 1))
+        all_ok=0
+      fi
+    done
+  fi
+
   [ "$all_ok" -eq 1 ] && PASS=$((PASS + 1))
 }
 
