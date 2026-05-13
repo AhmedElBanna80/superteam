@@ -54,20 +54,6 @@ The planner will:
 3. Run `git worktree add ../superteam-AUTH-1 -b feat/AUTH-1-auth-1 main`.
 4. Drop three tasks into the shared list — implementer can self-claim `impl(AUTH-1)` immediately.
 
-## The login command
-
-`/superteam:login` is an interactive login command that collects an email address and password via `AskUserQuestion`, validates the email client-side against the RFC 5322 simple pattern (no external deps), and on success prints a masked confirmation. The user has a maximum of **3 attempts** before the command aborts.
-
-**Example:**
-
-```
-/superteam:login
-```
-
-The command will:
-1. Prompt for email and password.
-2. Validate the email format (e.g. `user@example.com`). On failure, print an `Invalid email address` error and re-prompt (up to 3 attempts total).
-3. On success, print: `Logged in as a***@example.com`.
 ## The status command
 
 `/superteam:status` reads the shared task list and renders a live, Slack-pasteable Markdown table showing every ticket's current stage, owner, and last completion-note headline.
