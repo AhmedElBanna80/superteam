@@ -63,7 +63,7 @@ fi
 # ── test 1: no tasks, no .superteam dir → silent ──────────────────────────
 echo "TEST 1: no superteam state → silent output"
 tmpdir=$(mktemp -d)
-output=$(SUPERTEAM_TASKS_ROOT="${FIXTURES}/no-tasks" bash "$HOOK" 2>&1)
+output=$(cd "$tmpdir" && SUPERTEAM_TASKS_ROOT="${FIXTURES}/no-tasks" bash "$HOOK" 2>&1)
 rmdir "$tmpdir"
 assert_empty "no output when no state" "$output"
 
@@ -84,7 +84,9 @@ assert_contains "TICKET-2 in warning"          "TICKET-2"              "$output"
 
 # ── test 4: all tasks completed → silent ──────────────────────────────────
 echo "TEST 4: completed tasks only → silent"
-output=$(SUPERTEAM_TASKS_ROOT="${FIXTURES}/completed-only" bash "$HOOK" 2>&1)
+tmpdir=$(mktemp -d)
+output=$(cd "$tmpdir" && SUPERTEAM_TASKS_ROOT="${FIXTURES}/completed-only" bash "$HOOK" 2>&1)
+rmdir "$tmpdir"
 assert_empty "silent when all completed" "$output"
 
 # ── test 5: .superteam/ dir in cwd → digest even with no tasks ────────────
