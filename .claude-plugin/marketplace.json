@@ -1,0 +1,20 @@
+{
+  "name": "cmux-claude-team",
+  "description": "Marketplace for the cmux-claude-team Claude Code plugin",
+  "owner": {
+    "name": "Ahmed El Banna",
+    "email": "ahmed.henidy@alpheya.com"
+  },
+  "plugins": [
+    {
+      "name": "cmux-claude-team",
+      "description": "Four superpowers-disciplined subagent definitions (planner + TDD implementer + spec reviewer + code reviewer) for native Claude Code Agent Teams under `cmux claude-teams`. Per-ticket worktree pipeline.",
+      "version": "0.1.0",
+      "source": "./",
+      "author": {
+        "name": "Ahmed El Banna",
+        "email": "ahmed.henidy@alpheya.com"
+      }
+    }
+  ]
+}
