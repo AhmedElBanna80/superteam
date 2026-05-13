@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.0...superteam-v0.4.1) (2026-05-13)
+
+
+### Bug Fixes
+
+* cd into a fresh mktemp dir for both no-state cases. ([7528ce8](https://github.com/AhmedElBanna80/superteam/commit/7528ce8c9dc9d6c0345e8166192dafe55ce566ee))
+
 ## [0.4.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.3.0...superteam-v0.4.0) (2026-05-13)
 
 
