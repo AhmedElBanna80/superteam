@@ -35,7 +35,7 @@ The pipeline for any ticket consists of exactly three tasks:
 
 For each of the three tasks, check that:
 - `status == "completed"` (or `"done"`)
-- `completionNote` starts with `DONE` or `APPROVED`
+- `description` (first line) starts with `DONE` or `APPROVED`
 
 ```bash
 TICKET="<ticket>"   # substitute the actual ticket argument
@@ -51,12 +51,14 @@ for role in "impl" "spec-review" "code-review"; do
   fi
 
   status=$(jq -r '.status // "unknown"' "$task_file")
-  note=$(jq -r '.completionNote // ""' "$task_file")
+  # Verdicts (DONE / APPROVED / ISSUES_FOUND) are written into the task's
+  # .description field (first line).  Read that line to check approval.
+  note=$(jq -r '.description // ""' "$task_file" | head -1)
 
   if [[ "$status" != "completed" && "$status" != "done" ]]; then
     UNAPPROVED+=("$role($TICKET) — status is '$status', not completed")
   elif ! echo "$note" | grep -qiE '^(DONE|APPROVED)'; then
-    UNAPPROVED+=("$role($TICKET) — completionNote does not start with DONE or APPROVED: $(echo "$note" | head -1)")
+    UNAPPROVED+=("$role($TICKET) — description does not start with DONE or APPROVED: $note")
   fi
 done
 
@@ -135,7 +137,7 @@ PR_TITLE="feat($TICKET): $SLUG"
 
 gh pr create \
   --title "$PR_TITLE" \
-  --body "$(cat <<'EOF'
+  --body "$(cat <<EOF
 ## Summary
 - Implements $TICKET as specified.
 - All three pipeline tasks (impl, spec-review, code-review) are approved.
