@@ -9,8 +9,8 @@ PASS=0
 FAIL=0
 ERRORS=()
 
-pass() { echo "  PASS: $1"; ((PASS++)); }
-fail() { echo "  FAIL: $1"; ((FAIL++)); ERRORS+=("$1"); }
+pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
+fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); ERRORS+=("$1"); }
 
 assert_eq() {
   local desc="$1" expected="$2" actual="$3"
@@ -99,29 +99,30 @@ echo ""
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. parse_ticket_groups — by-worktree grouping logic
+# Uses file-based assertions (grep on file) to avoid $() capture interference.
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- 4. parse_ticket_groups (by-worktree grouping) ---"
 
-# Simulate pane title lines like "impl-0 · TICKET-1", "spec-1 · TICKET-1", "impl-2 · TICKET-2"
 SAMPLE_PANES="impl-0 · TICKET-1
 spec-1 · TICKET-1
 code-2 · TICKET-1
 impl-3 · TICKET-2
 spec-4 · TICKET-2"
 
-GROUPS=$(parse_ticket_groups "$SAMPLE_PANES")
+_TMP_GROUPS=/tmp/superteam_test_groups_$$
+parse_ticket_groups "$SAMPLE_PANES" > "$_TMP_GROUPS"
 
-assert_contains "TICKET-1 appears in groups" "TICKET-1" "$GROUPS"
-assert_contains "TICKET-2 appears in groups" "TICKET-2" "$GROUPS"
+# Check top-level tickets appear
+if grep -qF "TICKET-1" "$_TMP_GROUPS"; then pass "TICKET-1 appears in groups"; else fail "TICKET-1 appears in groups — output: $(cat "$_TMP_GROUPS")"; fi
+if grep -qF "TICKET-2" "$_TMP_GROUPS"; then pass "TICKET-2 appears in groups"; else fail "TICKET-2 appears in groups — output: $(cat "$_TMP_GROUPS")"; fi
 
-# Each ticket group should list its agents
-T1_AGENTS=$(echo "$GROUPS" | grep "^TICKET-1:" | head -1)
-assert_contains "TICKET-1 group has impl-0" "impl-0" "$T1_AGENTS"
-assert_contains "TICKET-1 group has spec-1" "spec-1" "$T1_AGENTS"
-assert_contains "TICKET-1 group has code-2" "code-2" "$T1_AGENTS"
+# Check agents within TICKET-1 group line
+if grep "^TICKET-1:" "$_TMP_GROUPS" | grep -qF "impl-0"; then pass "TICKET-1 group has impl-0"; else fail "TICKET-1 group has impl-0"; fi
+if grep "^TICKET-1:" "$_TMP_GROUPS" | grep -qF "spec-1"; then pass "TICKET-1 group has spec-1"; else fail "TICKET-1 group has spec-1"; fi
+if grep "^TICKET-1:" "$_TMP_GROUPS" | grep -qF "code-2"; then pass "TICKET-1 group has code-2"; else fail "TICKET-1 group has code-2"; fi
+if grep "^TICKET-2:" "$_TMP_GROUPS" | grep -qF "impl-3"; then pass "TICKET-2 group has impl-3"; else fail "TICKET-2 group has impl-3"; fi
 
-T2_AGENTS=$(echo "$GROUPS" | grep "^TICKET-2:" | head -1)
-assert_contains "TICKET-2 group has impl-3" "impl-3" "$T2_AGENTS"
+rm -f "$_TMP_GROUPS"
 
 echo ""
 
@@ -130,16 +131,17 @@ echo ""
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- 5. get_layout_commands (flat mode) ---"
 
-FLAT_CMDS=$(get_layout_commands "flat" "cmux" "$SAMPLE_PANES")
-assert_contains "flat mode emits no-op or flat marker" "flat" "$FLAT_CMDS"
+_TMP_FLAT=/tmp/superteam_test_flat_$$
+get_layout_commands "flat" "cmux" "$SAMPLE_PANES" > "$_TMP_FLAT"
 
-# flat mode should NOT emit grouping commands
-if echo "$FLAT_CMDS" | grep -q "move-surface\|join-pane\|split-window"; then
+if grep -qF "flat" "$_TMP_FLAT"; then pass "flat mode emits flat marker"; else fail "flat mode emits flat marker — output: $(cat "$_TMP_FLAT")"; fi
+if grep -qE "move-surface|join-pane|split-window" "$_TMP_FLAT"; then
   fail "flat mode emits no grouping commands"
 else
   pass "flat mode emits no grouping commands"
 fi
 
+rm -f "$_TMP_FLAT"
 echo ""
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -147,14 +149,19 @@ echo ""
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- 6. get_layout_commands (by-worktree mode) ---"
 
-BWT_CMUX=$(get_layout_commands "by-worktree" "cmux" "$SAMPLE_PANES")
-assert_contains "by-worktree/cmux emits cmux commands" "cmux" "$BWT_CMUX"
+_TMP_BWT=/tmp/superteam_test_bwt_$$
 
-BWT_TMUX=$(get_layout_commands "by-worktree" "tmux" "$SAMPLE_PANES")
-assert_contains "by-worktree/tmux emits tmux commands" "tmux" "$BWT_TMUX"
+get_layout_commands "by-worktree" "cmux" "$SAMPLE_PANES" > "$_TMP_BWT"
+if grep -qF "cmux" "$_TMP_BWT"; then pass "by-worktree/cmux emits cmux commands"; else fail "by-worktree/cmux emits cmux commands"; fi
+rm -f "$_TMP_BWT"
 
-BWT_ITERM=$(get_layout_commands "by-worktree" "iterm2" "$SAMPLE_PANES")
-assert_contains "by-worktree/iterm2 emits osascript/AppleScript" "osascript" "$BWT_ITERM"
+get_layout_commands "by-worktree" "tmux" "$SAMPLE_PANES" > "$_TMP_BWT"
+if grep -qF "tmux" "$_TMP_BWT"; then pass "by-worktree/tmux emits tmux commands"; else fail "by-worktree/tmux emits tmux commands"; fi
+rm -f "$_TMP_BWT"
+
+get_layout_commands "by-worktree" "iterm2" "$SAMPLE_PANES" > "$_TMP_BWT"
+if grep -qF "osascript" "$_TMP_BWT"; then pass "by-worktree/iterm2 emits osascript/AppleScript"; else fail "by-worktree/iterm2 emits osascript/AppleScript"; fi
+rm -f "$_TMP_BWT"
 
 echo ""
 
