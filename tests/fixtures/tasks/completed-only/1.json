@@ -1,0 +1,10 @@
+{
+  "id": "1",
+  "subject": "impl(TICKET-3): finished feature",
+  "description": "WORKTREE: /tmp/test3\nSpec.",
+  "activeForm": "Implementing TICKET-3",
+  "status": "completed",
+  "completionNote": "All tests pass.",
+  "blocks": [],
+  "blockedBy": []
+}
