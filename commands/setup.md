@@ -104,6 +104,41 @@ Ask in this order, with these question + header pairs:
 
 Save each answer as `MODEL_PLANNER`, `MODEL_IMPLEMENTER`, `MODEL_SPEC_REVIEWER`, `MODEL_CODE_REVIEWER`. If the user picks "Keep current setting" for any, skip that file in Step 6.
 
+## Step 5b — Layout preference
+
+Ask the user which team layout they prefer. This is saved to `~/.claude/superteam/config.json` as `config.layout` and read by the planner every time it spawns a team.
+
+Use `AskUserQuestion` with:
+
+- **Question:** "Preferred team layout when multiple tickets are in flight?"
+- **Header:** "Team layout"
+- **Options:**
+  - **flat (default)** — "One tab/pane per teammate. Easiest for single-ticket runs or when you prefer to manage panes yourself."
+  - **by-worktree** — "Group impl + spec-reviewer + code-reviewer of the same ticket into one split/tab per ticket. Best for parallel multi-ticket work."
+
+Save the answer as `LAYOUT_MODE`.
+
+After collecting all answers, write the config to `~/.claude/superteam/config.json`:
+
+```bash
+mkdir -p "$HOME/.claude/superteam"
+CONFIG="$HOME/.claude/superteam/config.json"
+
+# Merge with any existing config (preserve model overrides from previous runs)
+EXISTING="{}"
+if [[ -f "$CONFIG" ]]; then
+  EXISTING=$(cat "$CONFIG")
+fi
+
+echo "$EXISTING" | jq \
+  --arg mux "$MULTIPLEXER" \
+  --arg layout "$LAYOUT_MODE" \
+  '. + {"multiplexer": $mux, "config.layout": $layout}' \
+  > "$CONFIG"
+
+echo "Config written to $CONFIG"
+```
+
 ## Step 6 — Apply the model choices
 
 For each of the four agents whose model the user changed, use the `Edit` tool on `$BASE/superteam-<role>.md` (where `$BASE` was resolved in Step 0 — the plugin cache path if the plugin is installed, otherwise `~/.claude/agents/`). Replace the existing `model: ...` line in the YAML frontmatter with the chosen model.
