@@ -1,16 +1,15 @@
 {
-  "name": "cmux-claude-team",
-  "description": "Four superpowers-disciplined Claude Code subagent definitions (cmux-planner, cmux-implementer, cmux-spec-reviewer, cmux-code-reviewer) for running a TDD-driven feature-development pipeline as a native Agent Team under `cmux claude-teams`. Encodes red-green-refactor, verification-before-completion, hook-bypass prohibition, and per-ticket git worktree isolation.",
+  "name": "superteam",
+  "description": "Four superpowers-disciplined Claude Code subagent definitions (superteam-planner, superteam-implementer, superteam-spec-reviewer, superteam-code-reviewer) for running a TDD-driven feature-development pipeline as a native Agent Team. Encodes red-green-refactor, verification-before-completion, hook-bypass prohibition, and per-ticket git worktree isolation. Multiplexer-agnostic — runs under cmux, tmux, iTerm2, or in-process display. Ships an interactive /superteam:setup wizard for choosing multiplexer + per-agent model.",
   "version": "0.1.0",
   "author": {
     "name": "Ahmed El Banna",
     "email": "ahmed.henidy@alpheya.com"
   },
-  "homepage": "https://github.com/AhmedElBanna80/cmux-claude-team",
-  "repository": "https://github.com/AhmedElBanna80/cmux-claude-team",
+  "homepage": "https://github.com/AhmedElBanna80/superteam",
+  "repository": "https://github.com/AhmedElBanna80/superteam",
   "license": "MIT",
   "keywords": [
-    "cmux",
     "claude-teams",
     "agent-teams",
     "subagent",
@@ -18,6 +17,9 @@
     "worktree",
     "code-review",
     "orchestration",
-    "superpowers"
+    "superpowers",
+    "cmux",
+    "tmux",
+    "iterm2"
   ]
 }

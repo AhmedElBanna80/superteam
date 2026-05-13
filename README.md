@@ -1,54 +1,65 @@
-# cmux-claude-team
+# superteam
 
-> Four superpowers-disciplined subagent definitions for running a TDD-driven feature-development pipeline as a native [Claude Code Agent Team](https://code.claude.com/docs/en/agent-teams) — inside [cmux](https://cmux.com) via [`cmux claude-teams`](https://cmux.com/docs/agent-integrations/claude-code-teams).
+> Four superpowers-disciplined Claude Code subagent definitions for running a TDD-driven feature-development pipeline as a native [Agent Team](https://code.claude.com/docs/en/agent-teams). Multiplexer-agnostic — runs under [cmux](https://cmux.com), [tmux](https://github.com/tmux/tmux), iTerm2's split panes, or in-process anywhere.
 
-This plugin ships nothing but four `~/.claude/agents/cmux-*.md` files. All the infrastructure — task list, dependency resolution, display panes, lifecycle hooks — comes from native Claude Code and native cmux. The agent definitions just encode the **workflow** on top: a planner that breaks features into tickets, an implementer that obeys red-green-refactor and verification-before-completion, and two reviewers that score against the spec and the code.
+This plugin ships nothing but four agent definitions and one setup wizard. All the infrastructure — task list, dependency resolution, display panes, lifecycle hooks — comes from native Claude Code. The agent definitions encode the **workflow** on top: a planner that breaks features into tickets, an implementer that obeys red-green-refactor and verification-before-completion, and two reviewers that score against the spec and the code.
 
 ## Quickstart
 
 ```bash
-# 1. Install the plugin (one time)
-claude /plugin install cmux-claude-team@AhmedElBanna80/cmux-claude-team
+# 1. Install the plugin
+claude /plugin marketplace add AhmedElBanna80/superteam
+claude /plugin install superteam
 
-# 2. Open any git repo and launch the team
-cd ~/my-project
-cmux claude-teams --dangerously-skip-permissions
+# 2. Run the setup wizard (choose multiplexer + model per agent)
+claude /superteam:setup
 
-# 3. Inside the session, tell the lead:
-You are running as the cmux team lead. Spawn cmux-implementer,
-cmux-spec-reviewer, and cmux-code-reviewer as my team. Then process
-ticket AUTH-1: "add login form with email validation. Use TDD."
+# 3. Follow the launch command the wizard prints. Then tell the lead:
+You are running as the superteam lead. Spawn superteam-implementer,
+superteam-spec-reviewer, and superteam-code-reviewer as my team.
+Then process ticket AUTH-1: "add login form with email validation. Use TDD."
 ```
 
-That's it. The lead provisions a worktree, drops three tasks into the shared list with dependencies, and the teammates self-claim and execute.
+That's it. The lead provisions a per-ticket worktree, drops three tasks into the shared list with dependencies, and the teammates self-claim and execute.
 
 ## The four agents
 
-| Agent | Role | Tools | Model |
+| Agent | Role | Tools | Default model |
 |---|---|---|---|
-| `cmux-planner` | Lead. Provisions per-ticket worktrees, writes rich task descriptions, runs `superpowers:finishing-a-development-branch` when each ticket clears. | Read, Grep, Glob, Bash, TodoWrite | opus |
-| `cmux-implementer` | Self-claims `impl(...)` tasks. References `superpowers:test-driven-development` + `verification-before-completion`. Hook bypass forbidden. | Read, Write, Edit, Bash, Grep, Glob, NotebookEdit | sonnet |
-| `cmux-spec-reviewer` | Self-claims `spec-review(...)` tasks. Read-only. Verifies implementation against the original spec. | Read, Grep, Glob, Bash | sonnet |
-| `cmux-code-reviewer` | Self-claims `code-review(...)` tasks. Read-only. Quality, security, conventions, TDD assessment, hook-bypass check. | Read, Grep, Glob, Bash | sonnet |
+| `superteam-planner` | Lead. Provisions per-ticket worktrees, writes rich task descriptions, runs `superpowers:finishing-a-development-branch` when each ticket clears. | Read, Grep, Glob, Bash, TodoWrite | opus |
+| `superteam-implementer` | Self-claims `impl(...)` tasks. References `superpowers:test-driven-development` + `verification-before-completion`. Hook bypass forbidden. | Read, Write, Edit, Bash, Grep, Glob, NotebookEdit | sonnet |
+| `superteam-spec-reviewer` | Self-claims `spec-review(...)` tasks. Read-only. Verifies against the original spec. | Read, Grep, Glob, Bash | sonnet |
+| `superteam-code-reviewer` | Self-claims `code-review(...)` tasks. Read-only. Quality, security, conventions, TDD assessment, hook-bypass check. | Read, Grep, Glob, Bash | sonnet |
 
-Each agent definition references the relevant superpowers skills rather than embedding them, so discipline stays in one place and updates upstream automatically.
+Each agent definition references the relevant superpowers skills rather than embedding them, so discipline stays in one place and updates upstream automatically. The `/superteam:setup` wizard lets you override the default model per agent.
+
+## The setup wizard
+
+`/superteam:setup` is an interactive command that asks:
+
+1. **Which multiplexer will you launch under?** — cmux (recommended), tmux, iTerm2, or none (in-process).
+2. **Which model for each of the four agents?** — opus, sonnet, haiku, or keep current.
+
+It then rewrites the `model:` field in each `~/.claude/agents/superteam-*.md` file with your choices and prints a launch command tailored to your multiplexer.
+
+Run it once after install, or anytime you want to switch models (e.g., dropping the implementer to haiku for cheap mechanical work).
 
 ## How the workflow runs
 
 ```
 planner                            shared task list                     teammates
 ───────                            ─────────────────                    ─────────
-"add login flow,                                                        cmux-implementer
- ticket AUTH-1"                                                         cmux-spec-reviewer
-                                                                        cmux-code-reviewer
+"add login flow,                                                        superteam-implementer
+ ticket AUTH-1"                                                         superteam-spec-reviewer
+                                                                        superteam-code-reviewer
    │
    ├─► git worktree add
    │     ../worktrees/<repo>/AUTH-1 -b feat/AUTH-1
    │
    └─► creates 3 tasks:
-         impl(AUTH-1)              [pending, no deps]    ──► cmux-implementer self-claims
-         spec-review(AUTH-1)       [pending, deps: impl] ──► cmux-spec-reviewer self-claims
-         code-review(AUTH-1)       [pending, deps: spec] ──► cmux-code-reviewer self-claims
+         impl(AUTH-1)              [pending, no deps]    ──► implementer self-claims
+         spec-review(AUTH-1)       [pending, deps: impl] ──► spec-reviewer self-claims
+         code-review(AUTH-1)       [pending, deps: spec] ──► code-reviewer self-claims
 
 implementer claims impl(AUTH-1):
   → cd $WORKTREE (path in task description)
@@ -94,45 +105,51 @@ The planner's body documents this pattern and produces task descriptions that in
 
 ## Display setup
 
-| Setup | How | What you see |
+The `/superteam:setup` wizard configures this for you, but if you skip the wizard, here's the manual story.
+
+| Setup | Launch | What you see |
 |---|---|---|
 | **cmux** (recommended) | `cmux claude-teams --dangerously-skip-permissions` | Each teammate appears as a native cmux split with sidebar metadata + notifications. Mechanism: cmux ships a tmux-compatible shim at `~/.cmuxterm/claude-teams-bin/tmux` that translates Claude Code's tmux commands into cmux socket API calls. Fully transparent — see [cmux's integration docs](https://cmux.com/docs/agent-integrations/claude-code-teams). |
-| **tmux** | `tmux new && claude --agent cmux-planner` then *"Spawn the team"* | Each teammate gets a tmux pane. Native Agent Teams support. |
-| **iTerm2** | Same as tmux, just inside iTerm2. | Native Agent Teams supports iTerm2's split panes. |
-| **Anywhere else** (VS Code terminal, Windows Terminal, Ghostty without cmux, etc.) | `claude --agent cmux-planner` | Falls back to in-process display: teammates run inside the lead's terminal. Cycle with `Shift+Down`. Less visual; same workflow. |
+| **tmux** | `tmux new && claude --agent superteam-planner` | Each teammate gets a tmux pane. Native Agent Teams support. |
+| **iTerm2** | `claude --agent superteam-planner` inside iTerm2 | Each teammate gets an iTerm2 pane. Native Agent Teams support. |
+| **In-process** (anywhere else) | `claude --agent superteam-planner` | Teammates run inside the lead's terminal. Cycle with `Shift+Down`. Less visual; same workflow. Works in VS Code's terminal, Windows Terminal, Ghostty without cmux, etc. |
 
 ## Prerequisites
 
 - **[Claude Code](https://code.claude.com)** v2.1.139 or later (Agent Teams shipped in research preview).
 - **[superpowers](https://github.com/anthropics/superpowers)** plugin installed — the agent definitions reference its skills (`test-driven-development`, `verification-before-completion`, `subagent-driven-development`, `writing-plans`, `finishing-a-development-branch`).
-- **[cmux](https://cmux.com)** (any version with `cmux claude-teams`) — optional but recommended for the split-pane experience. Tested with cmux 0.64.4. Without cmux, the plugin still works under plain tmux, iTerm2, or in-process display.
 - **Git** with `git worktree` support (Git 2.5+; you almost certainly already have it).
+- **A terminal multiplexer** if you want split-pane teammate visibility: [cmux](https://cmux.com) (recommended), [tmux](https://github.com/tmux/tmux), or iTerm2. None required for in-process mode.
 
 ## Installation
 
 ```bash
 # Via the Claude Code plugin marketplace
-claude /plugin marketplace add AhmedElBanna80/cmux-claude-team
-claude /plugin install cmux-claude-team
+claude /plugin marketplace add AhmedElBanna80/superteam
+claude /plugin install superteam
+
+# Then run the setup wizard
+claude /superteam:setup
 ```
 
-Or drop the four `.md` files directly into `~/.claude/agents/`:
+Or drop the four `.md` files directly into `~/.claude/agents/` (skipping the plugin layer + wizard):
 
 ```bash
-git clone https://github.com/AhmedElBanna80/cmux-claude-team /tmp/cct
-cp /tmp/cct/agents/cmux-*.md ~/.claude/agents/
+git clone https://github.com/AhmedElBanna80/superteam /tmp/st
+cp /tmp/st/agents/superteam-*.md ~/.claude/agents/
 ```
 
 Then `claude /agents` should list all four.
 
 ## Migrating from `cmux-tab-agents`
 
-If you used the older [`cmux-tab-agents`](https://github.com/AhmedElBanna80/cmux-tab-agents) plugin (process-per-subagent dispatch, custom hooks, result files, progress JSONL streams): that plugin is archived. Native Claude Code Agent Teams + cmux's `claude-teams` cover its entire infrastructure layer. To migrate:
+If you used the older [`cmux-tab-agents`](https://github.com/AhmedElBanna80/cmux-tab-agents) plugin (process-per-subagent dispatch, custom hooks, result files, progress JSONL streams): that plugin is archived. Native Claude Code Agent Teams cover its entire infrastructure layer. To migrate:
 
 1. Uninstall `cmux-tab-agents`.
-2. Install `cmux-claude-team` (this plugin).
-3. Run `cmux claude-teams --dangerously-skip-permissions` instead of the old dispatch scripts.
-4. Tell the lead to spawn the team and process your tickets.
+2. Install `superteam` (this plugin).
+3. Run `/superteam:setup` to configure your multiplexer + models.
+4. Use the launch command the wizard prints (e.g., `cmux claude-teams --dangerously-skip-permissions`) instead of the old dispatch scripts.
+5. Tell the lead to spawn the team and process your tickets.
 
 All your existing tickets and workflow patterns transfer — only the dispatch grammar changes.
 

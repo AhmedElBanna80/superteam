@@ -1,7 +1,7 @@
 {
   "packages": {
     ".": {
-      "package-name": "cmux-claude-team",
+      "package-name": "superteam",
       "release-type": "simple",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
