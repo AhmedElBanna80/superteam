@@ -61,6 +61,53 @@ Reviewers complete their task with verdict `APPROVED` or `ISSUES_FOUND` in the c
 
 `DONE` / `DONE_WITH_CONCERNS` / `NEEDS_CONTEXT` / `BLOCKED` for implementer; `APPROVED` / `ISSUES_FOUND` for reviewers.
 
+## Layout — planner-owned, mandatory
+
+The planner is **always** responsible for applying the team layout. This is not optional polish.
+
+### Reading the layout preference
+
+```bash
+CONFIG="$HOME/.claude/superteam/config.json"
+LAYOUT_MODE="flat"   # default
+MUX="cmux"
+
+if [[ -f "$CONFIG" ]]; then
+  LAYOUT_MODE=$(jq -r '.["config.layout"] // "flat"' "$CONFIG")
+  MUX=$(jq -r '.multiplexer // "cmux"' "$CONFIG")
+fi
+```
+
+Valid `config.layout` values: `flat`, `by-worktree`.
+
+### When to invoke `/superteam:layout`
+
+| Trigger | Action |
+|---|---|
+| **Team spawn** | After all initial teammates are live, immediately call `/superteam:layout <config.layout>`. Do NOT consider the team "ready" until layout has been applied. |
+| **`/superteam:ticket <id>`** | After dropping the 3-task chain and spawning new teammates, call `/superteam:layout <config.layout>` again to integrate the new ticket's trio. |
+| **`/superteam:retry <ticket>`** | Ensure rework teammate(s) land in the existing ticket group (no new group created; rework is in-place). Call `/superteam:layout <config.layout>`. |
+| **`/superteam:gc`** | After removing worktrees, call `/superteam:layout <config.layout>` to close any empty groups. |
+
+### Invocation
+
+```bash
+# After spawning teammates — read config.layout and apply
+/superteam:layout "$LAYOUT_MODE"
+```
+
+Or equivalently, say to the lead session: *"Apply `/superteam:layout by-worktree`"* / *"Apply `/superteam:layout flat`"*.
+
+### F8 — Pane title prerequisite
+
+Each teammate renames its pane on **first action** to `<agent-name> · <ticket-id>` via:
+
+```bash
+printf '\033]0;%s · %s\007' "$AGENT_NAME" "$TICKET_ID"
+```
+
+Without this, `by-worktree` mode cannot identify which pane belongs to which ticket. Verify titles are set before calling layout in `by-worktree` mode.
+
 ## Finishing
 
 When all three tasks of a ticket are completed with approvals, invoke `superpowers:finishing-a-development-branch` in that ticket's worktree.
