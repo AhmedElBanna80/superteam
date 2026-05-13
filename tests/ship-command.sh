@@ -76,6 +76,22 @@ else
   fail "missing hard-rules / safety guardrails section"
 fi
 
+# 10 — approval gate reads .description, not .completionNote
+#      (ISSUE 1: .completionNote is always empty; verdicts live in .description)
+if grep -q '\.description' "$SHIP_MD" && ! grep -q '\.completionNote' "$SHIP_MD"; then
+  pass "approval gate reads .description (not .completionNote)"
+else
+  fail "approval gate still uses .completionNote — must use .description for verdict field"
+fi
+
+# 11 — PR body heredoc allows variable expansion (<<EOF not <<'EOF')
+#      (ISSUE 3: single-quoted heredoc prevents \$TICKET / \$BRANCH expansion)
+if grep -q "<<'EOF'" "$SHIP_MD"; then
+  fail "PR body uses <<'EOF' (single-quoted) — variables won't expand; use <<EOF"
+else
+  pass "PR body heredoc uses <<EOF (unquoted) — variables expand correctly"
+fi
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
