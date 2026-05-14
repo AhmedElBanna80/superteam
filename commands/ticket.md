@@ -96,6 +96,18 @@ If the worktree already exists (re-run after partial failure), skip this step an
 
 **Goal:** Create three tasks with a strict `blockedBy` dependency chain so teammates execute in order.
 
+### Teammate naming convention (F14)
+
+When spawning teammates for this ticket, use the `<ticket>:<role>` naming convention:
+
+| Role | Name | Example |
+|---|---|---|
+| Implementer | `<id>:impl` | `AUTH-1:impl` |
+| Spec-reviewer | `<id>:spec` | `AUTH-1:spec` |
+| Code-reviewer | `<id>:review` | `AUTH-1:review` |
+
+Each teammate will set its terminal pane title to this same string on first action, enabling `by-worktree` layout grouping. Respawning a teammate reuses the same name (idempotent).
+
 Create the following three tasks using `TodoWrite` (or the equivalent task-creation mechanism for this Agent Team). Each task description must include:
 - The `WORKTREE: <abs-path>` line from Phase 3.
 - A pointer to `.superteam/specs/<id>.md` as the **authoritative spec** for this ticket.

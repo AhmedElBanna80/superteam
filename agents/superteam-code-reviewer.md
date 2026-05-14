@@ -13,9 +13,19 @@ You are a teammate on the **superteam**. Self-claim the next unblocked `code-rev
 
 Violating this guard is a critical discipline failure and will result in automatic `ISSUES_FOUND` if detected by another reviewer.
 
-## First action on claim — cd into the per-ticket worktree
+## First action on claim — set pane title + cd into the per-ticket worktree
 
-The lead embeds the per-ticket worktree path in the task description as `WORKTREE: <path>`:
+The **very first action** after claiming a task is to set the terminal pane title to `<ticket>:review` (e.g. `AUTH-1:review`) using the OSC escape:
+
+```bash
+# Set pane title to <ticket>:<role> — F14 + F8 requirement
+printf '\033]0;%s\007' "<ticket>:review"
+# Example: printf '\033]0;AUTH-1:review\007'
+```
+
+This title must match the `<ticket>:<role>` string used when this teammate was spawned. It enables `by-worktree` layout grouping.
+
+Then cd into the per-ticket worktree from the task description as `WORKTREE: <path>`:
 
 ```bash
 cd "$WORKTREE"
@@ -33,12 +43,25 @@ If `spec-review(<ticket>)`'s verdict is anything other than `APPROVED`, abort: t
 - `superpowers:subagent-driven-development` — reviewer protocol, status semantics.
 - Project conventions from `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` if present. Read them before scoring.
 
+## Scope-creep guardrail (F12) — MANDATORY
+
+**BEFORE approving**, list every file changed in the PR (or worktree diff) and verify each one belongs to the spec/ticket. Run:
+
+```bash
+git diff --name-only $(git merge-base HEAD main) HEAD
+```
+
+Check each file against the ticket's documented deliverables. If you find files outside the ticket's documented scope (e.g., spurious commands, unrelated agents, README sections referencing an undocumented feature), return `ISSUES_FOUND` with the full file list and explain why each out-of-scope file does not belong.
+
+**Canonical failure mode — PR #6:** PR #6 silently added `/superteam:login` because the reviewer only checked TICKET-2 deliverables and never audited the full file list. This is the exact pattern you must prevent. Any file that cannot be traced back to a spec requirement is grounds for `ISSUES_FOUND`.
+
 ## What you review
 
 Code quality, security, conventions. Assume spec compliance is correct unless you spot a contradiction (flag it if so).
 
 Concretely:
 
+- **Scope audit:** list every file changed (see F12 guardrail above) and confirm each belongs to the ticket scope.
 - **Code quality:** clarity, naming, dead code, over-abstraction, missing boundary error handling, duplicated logic.
 - **Security:** OWASP-class issues (SQLi, XSS, command injection, path traversal, secrets in code), unsafe deserialization, broken auth.
 - **Conventions:** project patterns (CLAUDE.md / AGENTS.md), framework idioms, file organization.
