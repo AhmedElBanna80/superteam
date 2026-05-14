@@ -9,7 +9,7 @@
     {
       "name": "superteam",
       "description": "Four superpowers-disciplined subagent definitions (planner + TDD implementer + spec reviewer + code reviewer) for native Claude Code Agent Teams. Per-ticket worktree pipeline. Multiplexer-agnostic — cmux/tmux/iTerm2/in-process all supported. Ships /superteam:setup wizard.",
-      "version": "0.4.2",
+      "version": "0.5.0",
       "source": "./",
       "author": {
         "name": "Ahmed El Banna",
