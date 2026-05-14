@@ -105,9 +105,11 @@ The hook is registered in `.claude-plugin/plugin.json` under `hooks.SessionStart
 1. **Which multiplexer will you launch under?** — cmux (recommended), tmux, iTerm2, or none (in-process).
 2. **Which model for each of the four agents?** — opus, sonnet, haiku, or keep current.
 
-It then rewrites the `model:` field in each `~/.claude/agents/superteam-*.md` file with your choices and prints a launch command tailored to your multiplexer.
+It then writes your choices to `~/.claude/superteam/config.json` under the `models` key, and the `hooks/apply-overrides.sh` hook re-applies those overrides to the agent files on every session start.
 
-Run it once after install, or anytime you want to switch models (e.g., dropping the implementer to haiku for cheap mechanical work).
+**Model overrides survive plugin updates.** Running `claude /plugin update superteam` resets the plugin cache files to their shipped defaults, but the next session start automatically re-applies your saved choices from `config.json`. You never need to re-run `/superteam:setup` just because you updated the plugin.
+
+Run `/superteam:setup` once after install, or anytime you want to switch models (e.g., dropping the implementer to haiku for cheap mechanical work).
 
 ## How the workflow runs
 
