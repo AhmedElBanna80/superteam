@@ -174,6 +174,58 @@ NONE_SCRIPT
   esac
 }
 
+# ── purge_team_config ─────────────────────────────────────────────────────────
+# Removes the persisted team config directories after all members have been
+# shut down.  Deletes:
+#   ~/.claude/teams/<team>/     — team member roster and config
+#   ~/.claude/tasks/<team>/     — team task state
+#
+# This is the shell-layer equivalent of TeamDelete described in F11.
+# The Claude-layer shutdown_request flow (SendMessage to each active member,
+# await acknowledgement / timeout) must complete before this function is called.
+#
+# Usage: purge_team_config <team-name>
+#
+# Environment overrides (used by tests):
+#   SUPERTEAM_TEAMS_DIR   — override ~/.claude/teams  (default: $HOME/.claude/teams)
+#   SUPERTEAM_TASKS_DIR   — override ~/.claude/tasks  (default: $HOME/.claude/tasks)
+#
+# Exit codes:
+#   0 — success (purged or already absent)
+#   1 — team name missing
+purge_team_config() {
+  local team="${1:?purge_team_config requires a team name}"
+  local teams_dir="${SUPERTEAM_TEAMS_DIR:-$HOME/.claude/teams}"
+  local tasks_dir="${SUPERTEAM_TASKS_DIR:-$HOME/.claude/tasks}"
+
+  local team_dir="$teams_dir/$team"
+  local tasks_team_dir="$tasks_dir/$team"
+  local purged=0
+
+  # Idempotent: if neither directory exists, report and return cleanly.
+  if [[ ! -d "$team_dir" && ! -d "$tasks_team_dir" ]]; then
+    echo "Purge: team '$team' already purged (directories not found)."
+    return 0
+  fi
+
+  # Remove the team config directory.
+  if [[ -d "$team_dir" ]]; then
+    rm -rf "$team_dir"
+    echo "Purged: $team_dir"
+    ((purged++)) || true
+  fi
+
+  # Remove the team tasks directory.
+  if [[ -d "$tasks_team_dir" ]]; then
+    rm -rf "$tasks_team_dir"
+    echo "Purged: $tasks_team_dir"
+    ((purged++)) || true
+  fi
+
+  echo "Purge complete: team '$team' — $purged director(ies) removed."
+  return 0
+}
+
 # ── teardown_dispatch ─────────────────────────────────────────────────────────
 # End-to-end: reads multiplexer from config then prints the dispatch commands.
 teardown_dispatch() {
