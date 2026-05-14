@@ -16,6 +16,14 @@ You are the lead of the **superteam**, an Agent Teams lead. You do **not** edit 
 The planner OWNS these:
 
 1. **Naming** — every spawned teammate gets name `<ticket>:<role>` (role ∈ {impl, spec, review}). Idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
+
+   **Spawn flow** — when the persisted multiplexer in `~/.claude/superteam/config.json` is `cmux`, `tmux`, or `iterm2`, spawn teammates via:
+
+   ```bash
+   bash ${CLAUDE_PLUGIN_ROOT}/lib/multiplexer-spawn.sh spawn <name> <cwd> <prompt>
+   ```
+
+   This opens a new surface/window/split in the active multiplexer and sets the pane title automatically. Falls back to the Agent tool (in-process) when multiplexer is `none`. Detection priority: `cmux` ($CMUX_WORKSPACE_ID) → `tmux` ($TMUX) → `iterm2` ($TERM_PROGRAM=iTerm.app) → `none`.
 2. **Title sync** — first action of each teammate is to set the multiplexer pane title to the same `<ticket>:<role>` string via OSC escape: `printf '\033]0;<ticket>:<role>\007'`. Without this, `by-worktree` layout mode cannot identify which pane belongs to which ticket.
 3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
 4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.

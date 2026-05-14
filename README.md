@@ -236,6 +236,45 @@ If you used the older [`cmux-tab-agents`](https://github.com/AhmedElBanna80/cmux
 
 All your existing tickets and workflow patterns transfer — only the dispatch grammar changes.
 
+## History rewrites & branch cleanup
+
+### The problem
+
+After running `git filter-repo` (or any other history-rewrite tool such as
+`git filter-branch`), GitHub's **"Automatically delete head branches"**
+(`delete_branch_on_merge`) setting **no longer fires** for branches that were
+previously merged before the rewrite.  The reason is that the merge commits
+are rewritten to new SHAs, so GitHub can no longer match them against the
+open/closed pull-request records — and the automatic branch deletion is
+silently skipped.
+
+### Workaround
+
+After completing a history rewrite, manually delete every known shipped branch
+via the GitHub API:
+
+```bash
+# Replace :owner/:repo with your values, e.g. AhmedElBanna80/superteam
+gh api repos/:owner/:repo/git/refs/heads/<branch-name> -X DELETE
+```
+
+Repeat for each branch that was previously merged but whose remote ref was
+not cleaned up automatically.  You can list all remote refs first:
+
+```bash
+gh api repos/:owner/:repo/git/refs/heads --paginate \
+  | jq -r '.[].ref'
+```
+
+### Best practice
+
+**Avoid history rewrites on shared branches whenever possible.**  Rewrites
+force-push new SHAs, break every collaborator's local clone, and — as
+described above — silently disable GitHub's automatic branch cleanup.  If a
+rewrite is unavoidable, coordinate with all contributors, complete the rewrite
+in a single pass, and run the manual branch-deletion step above immediately
+afterwards.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
