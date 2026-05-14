@@ -8,7 +8,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 LIB="$REPO_ROOT/lib/multiplexer-spawn.sh"
-FIXTURES="$SCRIPT_DIR/multiplexer-spawn/fixtures"
 
 PASS=0
 FAIL=0
