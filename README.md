@@ -22,6 +22,22 @@ Then process ticket AUTH-1: "add login form with email validation. Use TDD."
 
 That's it. The lead provisions a per-ticket worktree, drops three tasks into the shared list with dependencies, and the teammates self-claim and execute.
 
+## Roadmap
+
+Active work and known findings are tracked as GitHub Issues with a Kanban view:
+
+- **Issues** — https://github.com/AhmedElBanna80/superteam/issues
+- **Kanban board** — https://github.com/AhmedElBanna80/superteam/projects?query=is%3Aopen
+
+Labels:
+- `f-finding` — live-run findings (`F1`–`F12`)
+- `ticket` — feature work
+- `discipline` — agent prompt / process rules
+- `v0.4` (shipped) / `v0.5` (planned)
+- `status:done` / `status:in-progress` / `status:todo`
+
+The Project board filters by status label and provides Todo / In Progress / Done columns. Closed issues link back to the PR that shipped them.
+
 ## The four agents
 
 | Agent | Role | Tools | Default model |
