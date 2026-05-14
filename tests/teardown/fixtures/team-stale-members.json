@@ -1,0 +1,7 @@
+{
+  "team": "test-stale-team",
+  "members": [
+    {"id": "agent-1", "role": "implementer", "status": "stale"},
+    {"id": "agent-2", "role": "reviewer",    "status": "stale"}
+  ]
+}
