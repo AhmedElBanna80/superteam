@@ -211,6 +211,33 @@ assert_contains "T8: teardown.md references .claude/teams"       ".claude/teams"
 assert_contains "T8: teardown.md references .claude/tasks"       ".claude/tasks"        "$teardown_content"
 assert_contains "T8: teardown.md mentions shutdown_request"       "shutdown_request"     "$teardown_content"
 
+# ── T9: purge_team_config rejects dangerous team names ────────────────────────
+echo ""
+echo "▶ T9: purge_team_config rejects dangerous team names"
+
+# T9a: team name containing '/' is rejected with non-zero exit and stderr message
+bad_slash_stderr=$(purge_team_config "evil/path" 2>&1 >/dev/null) && slash_exit=0 || slash_exit=$?
+assert_equals    "T9a: slash team name → non-zero exit" "1" "$slash_exit"
+assert_contains  "T9a: slash team name → stderr message" "Invalid team name" "$bad_slash_stderr"
+
+# T9b: team name '..' is rejected with non-zero exit and stderr message
+bad_dotdot_stderr=$(purge_team_config ".." 2>&1 >/dev/null) && dotdot_exit=0 || dotdot_exit=$?
+assert_equals    "T9b: dotdot team name → non-zero exit" "1" "$dotdot_exit"
+assert_contains  "T9b: dotdot team name → stderr message" "Invalid team name" "$bad_dotdot_stderr"
+
+# T9c: team name 'foo/../bar' is rejected
+bad_traversal_stderr=$(purge_team_config "foo/../bar" 2>&1 >/dev/null) && traversal_exit=0 || traversal_exit=$?
+assert_equals    "T9c: path traversal team name → non-zero exit" "1" "$traversal_exit"
+assert_contains  "T9c: path traversal team name → stderr message" "Invalid team name" "$bad_traversal_stderr"
+
+# T9d: valid team names still accepted (ensure guard isn't too broad)
+TMP_VALID_ROOT=$(mktemp -d)
+mkdir -p "$TMP_VALID_ROOT/teams/my-team-01"
+valid_out=$(SUPERTEAM_TEAMS_DIR="$TMP_VALID_ROOT/teams" SUPERTEAM_TASKS_DIR="$TMP_VALID_ROOT/tasks" \
+            purge_team_config "my-team-01" 2>&1) && valid_exit=0 || valid_exit=$?
+assert_equals "T9d: valid team name → zero exit" "0" "$valid_exit"
+rm -rf "$TMP_VALID_ROOT"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════"
