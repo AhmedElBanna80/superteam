@@ -79,8 +79,8 @@ The planner will:
 ```
 | Ticket   | Stage       | Owner         | Status      | Last Note                          |
 |----------|-------------|---------------|-------------|-------------------------------------|
-| AUTH-1   | impl        | implementer-1 | in-progress | Writing email validation tests      |
-| INFRA-7  | spec-review | spec-reviewer | pending     | —                                   |
+| AUTH-1   | impl        | AUTH-1:impl   | in-progress | Writing email validation tests      |
+| INFRA-7  | spec-review | INFRA-7:spec  | pending     | —                                   |
 
 2 ticket(s) open  ·  0 completed  ·  0 ISSUES_FOUND
 ```
@@ -121,18 +121,20 @@ The hook is registered in `.claude-plugin/plugin.json` under `hooks.SessionStart
 1. **Which multiplexer will you launch under?** — cmux (recommended), tmux, iTerm2, or none (in-process).
 2. **Which model for each of the four agents?** — opus, sonnet, haiku, or keep current.
 
-It then rewrites the `model:` field in each `~/.claude/agents/superteam-*.md` file with your choices and prints a launch command tailored to your multiplexer.
+It then writes your choices to `~/.claude/superteam/config.json` under the `models` key, and the `hooks/apply-overrides.sh` hook re-applies those overrides to the agent files on every session start.
 
-Run it once after install, or anytime you want to switch models (e.g., dropping the implementer to haiku for cheap mechanical work).
+**Model overrides survive plugin updates.** Running `claude /plugin update superteam` resets the plugin cache files to their shipped defaults, but the next session start automatically re-applies your saved choices from `config.json`. You never need to re-run `/superteam:setup` just because you updated the plugin.
+
+Run `/superteam:setup` once after install, or anytime you want to switch models (e.g., dropping the implementer to haiku for cheap mechanical work).
 
 ## How the workflow runs
 
 ```
 planner                            shared task list                     teammates
 ───────                            ─────────────────                    ─────────
-"add login flow,                                                        superteam-implementer
- ticket AUTH-1"                                                         superteam-spec-reviewer
-                                                                        superteam-code-reviewer
+"add login flow,                                                        @AUTH-1:impl
+ ticket AUTH-1"                                                         @AUTH-1:spec
+                                                                        @AUTH-1:review
    │
    ├─► git worktree add
    │     ../worktrees/<repo>/AUTH-1 -b feat/AUTH-1

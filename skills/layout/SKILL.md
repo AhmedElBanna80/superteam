@@ -22,23 +22,30 @@ Implicit triggers (planner-owned — NO opt-out):
 
 ---
 
-## Step 0 — Prerequisite: F8 pane-title discipline
+## Step 0 — Prerequisite: F8 + F14 pane-title discipline
 
-Before this skill can group panes, each teammate must have renamed its terminal pane to:
+Before this skill can group panes, each teammate must have renamed its terminal pane to the `<ticket>:<role>` string (F14 convention):
 
 ```
-<agent-name> · <ticket-id>
+<ticket>:<role>
 ```
 
-Example: `impl-2 · TICKET-2`, `spec-0 · TICKET-1`.
+| Teammate | Pane title format | Example |
+|---|---|---|
+| Implementer | `<ticket>:impl` | `AUTH-1:impl` |
+| Spec-reviewer | `<ticket>:spec` | `AUTH-1:spec` |
+| Code-reviewer | `<ticket>:review` | `AUTH-1:review` |
 
 Each teammate agent sets the pane title on first action via:
 
 ```bash
-printf '\033]0;%s · %s\007' "$AGENT_NAME" "$TICKET_ID"
+printf '\033]0;%s\007' "<ticket>:<role>"
+# e.g.: printf '\033]0;AUTH-1:impl\007'
 ```
 
 This FIRST RUN step is mandatory in all three teammate system prompts (implementer / spec-reviewer / code-reviewer). Without it, `parse_ticket_groups` cannot distinguish panes.
+
+The `by-worktree` mode groups panes by the ticket prefix — everything before the `:` separator. For example, `AUTH-1:impl`, `AUTH-1:spec`, and `AUTH-1:review` all share the `AUTH-1` prefix and are grouped together.
 
 The layout skill discovers pane titles by querying the multiplexer:
 
@@ -142,11 +149,11 @@ Use case: multiple tickets in flight — watch a ticket's full pipeline at once.
 ### cmux example
 
 ```bash
-# Group TICKET-1 agents into one split
+# Group TICKET-1 agents into one split (pane titles follow <ticket>:<role> convention)
 cmux new-split horizontal --name 'TICKET-1-group'
-cmux move-surface --surface 'impl-0'  --pane 'TICKET-1-group'
-cmux move-surface --surface 'spec-1'  --pane 'TICKET-1-group'
-cmux move-surface --surface 'code-2'  --pane 'TICKET-1-group'
+cmux move-surface --surface 'TICKET-1:impl'   --pane 'TICKET-1-group'
+cmux move-surface --surface 'TICKET-1:spec'   --pane 'TICKET-1-group'
+cmux move-surface --surface 'TICKET-1:review' --pane 'TICKET-1-group'
 ```
 
 ### tmux example

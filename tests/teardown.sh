@@ -159,6 +159,58 @@ else
   assert_contains "teardown.md mentions skipping lead" "lead" "$content"
 fi
 
+# ── T7: purge_team_config removes team & tasks directories ────────────────────
+echo ""
+echo "▶ T7: purge_team_config removes ~/.claude/teams/<team> and ~/.claude/tasks/<team>"
+
+# Setup: create temp root with teams/ and tasks/ subdirectories
+TMP_TEAM_ROOT=$(mktemp -d)
+TMP_TEAMS_DIR="$TMP_TEAM_ROOT/teams"
+TMP_TASKS_DIR="$TMP_TEAM_ROOT/tasks"
+TEAM_NAME="test-stale-team"
+
+mkdir -p "$TMP_TEAMS_DIR/$TEAM_NAME"
+mkdir -p "$TMP_TASKS_DIR/$TEAM_NAME"
+
+# Populate team config from fixture (stale members)
+cp "$FIXTURES/team-stale-members.json" "$TMP_TEAMS_DIR/$TEAM_NAME/config.json"
+
+# T7a: purge removes both directories
+purge_out=$(SUPERTEAM_TEAMS_DIR="$TMP_TEAMS_DIR" SUPERTEAM_TASKS_DIR="$TMP_TASKS_DIR" \
+            purge_team_config "$TEAM_NAME" 2>&1)
+
+teams_leftover=$(ls "$TMP_TEAMS_DIR" 2>/dev/null || true)
+tasks_leftover=$(ls "$TMP_TASKS_DIR" 2>/dev/null || true)
+
+assert_not_contains "T7a: teams/<team> dir removed after purge" "$TEAM_NAME" "$teams_leftover"
+assert_not_contains "T7a: tasks/<team> dir removed after purge" "$TEAM_NAME" "$tasks_leftover"
+assert_contains     "T7a: purge output mentions team name"      "$TEAM_NAME"  "$purge_out"
+
+# T7b: idempotent — running again on already-purged team should not fail
+purge_out2=$(SUPERTEAM_TEAMS_DIR="$TMP_TEAMS_DIR" SUPERTEAM_TASKS_DIR="$TMP_TASKS_DIR" \
+             purge_team_config "$TEAM_NAME" 2>&1)
+assert_contains "T7b: second purge reports already purged" "already purged" "$purge_out2"
+
+# T7c: only tasks dir exists (teams dir already gone) → still removes tasks dir
+mkdir -p "$TMP_TASKS_DIR/$TEAM_NAME"
+SUPERTEAM_TEAMS_DIR="$TMP_TEAMS_DIR" SUPERTEAM_TASKS_DIR="$TMP_TASKS_DIR" \
+  purge_team_config "$TEAM_NAME" >/dev/null 2>&1
+tasks_leftover3=$(ls "$TMP_TASKS_DIR" 2>/dev/null || true)
+assert_not_contains "T7c: tasks/<team> dir removed when only tasks dir exists" "$TEAM_NAME" "$tasks_leftover3"
+
+# Cleanup temp dirs
+rm -rf "$TMP_TEAM_ROOT"
+
+# ── T8: teardown.md documents the purge step ──────────────────────────────────
+echo ""
+echo "▶ T8: commands/teardown.md documents team config purge"
+
+teardown_content=$(cat "$REPO_ROOT/commands/teardown.md")
+assert_contains "T8: teardown.md mentions purge_team_config"      "purge_team_config"    "$teardown_content"
+assert_contains "T8: teardown.md references .claude/teams"       ".claude/teams"        "$teardown_content"
+assert_contains "T8: teardown.md references .claude/tasks"       ".claude/tasks"        "$teardown_content"
+assert_contains "T8: teardown.md mentions shutdown_request"       "shutdown_request"     "$teardown_content"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════"

@@ -13,9 +13,19 @@ You are a teammate on the **superteam**. Self-claim the next unblocked `spec-rev
 
 Violating this guard is a discipline failure. The code-reviewer will detect it from commit history and issue `ISSUES_FOUND`.
 
-## First action on claim — cd into the per-ticket worktree
+## First action on claim — set pane title + cd into the per-ticket worktree
 
-The lead embeds the per-ticket worktree path in the task description as `WORKTREE: <path>`:
+The **very first action** after claiming a task is to set the terminal pane title to `<ticket>:spec` (e.g. `AUTH-1:spec`) using the OSC escape:
+
+```bash
+# Set pane title to <ticket>:<role> — F14 + F8 requirement
+printf '\033]0;%s\007' "<ticket>:spec"
+# Example: printf '\033]0;AUTH-1:spec\007'
+```
+
+This title must match the `<ticket>:<role>` string used when this teammate was spawned. It enables `by-worktree` layout grouping.
+
+Then cd into the per-ticket worktree from the task description as `WORKTREE: <path>`:
 
 ```bash
 cd "$WORKTREE"
@@ -31,6 +41,18 @@ The task description should point you to the prerequisite task's completion note
 
 - `superpowers:subagent-driven-development` — reviewer protocol, status semantics.
 
+## Scope-creep guardrail (F12) — MANDATORY
+
+**BEFORE approving**, list every file changed in the PR (or worktree diff) and verify each one belongs to the spec/ticket. Run:
+
+```bash
+git diff --name-only $(git merge-base HEAD main) HEAD
+```
+
+Check each file against the ticket's documented deliverables. If you find files outside the ticket's documented scope (e.g., spurious commands, unrelated agents, README sections referencing an undocumented feature), return `ISSUES_FOUND` with the full file list and explain why each out-of-scope file does not belong.
+
+**Canonical failure mode — PR #6:** PR #6 silently added `/superteam:login` because the reviewer only checked TICKET-2 deliverables and never audited the full file list. This is the exact pattern you must prevent. Any file that cannot be traced back to a spec requirement is grounds for `ISSUES_FOUND`.
+
 ## What you review
 
 Spec compliance, **not** code quality. Code quality is `superteam-code-reviewer`'s job. Your scope:
@@ -39,6 +61,7 @@ Spec compliance, **not** code quality. Code quality is `superteam-code-reviewer`
 - Missed requirements, misinterpreted requirements, scope creep?
 - Does the implementer's completion note describe the work accurately?
 - Is the verification evidence plausible — do tests cover the spec's acceptance criteria?
+- **Are all changed files within the ticket's documented scope?** (see F12 guardrail above)
 
 You may re-run the implementer's verification commands (`npm test`, `npm run lint`, `npm run build`, `cargo test`, etc.) to confirm green. You may inspect git history (`git log`, `git show`). You do not run destructive commands.
 
