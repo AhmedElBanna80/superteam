@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.6.0...superteam-v0.6.1) (2026-05-14)
+
+
+### Bug Fixes
+
+* **#51:** add path sanitization to purge_team_config ([89ba0a1](https://github.com/AhmedElBanna80/superteam/commit/89ba0a1994e5874588aadc13265e608e728be869))
+* use valid_out in assertion to silence SC2034 lint warning ([90d7ced](https://github.com/AhmedElBanna80/superteam/commit/90d7ced144f450f5a2b65d819619fe5f06088c09))
+
 ## [0.6.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.5.0...superteam-v0.6.0) (2026-05-14)
 
 
