@@ -235,7 +235,8 @@ TMP_VALID_ROOT=$(mktemp -d)
 mkdir -p "$TMP_VALID_ROOT/teams/my-team-01"
 valid_out=$(SUPERTEAM_TEAMS_DIR="$TMP_VALID_ROOT/teams" SUPERTEAM_TASKS_DIR="$TMP_VALID_ROOT/tasks" \
             purge_team_config "my-team-01" 2>&1) && valid_exit=0 || valid_exit=$?
-assert_equals "T9d: valid team name → zero exit" "0" "$valid_exit"
+assert_equals   "T9d: valid team name → zero exit"            "0"          "$valid_exit"
+assert_contains "T9d: valid team name → purge output present" "my-team-01" "$valid_out"
 rm -rf "$TMP_VALID_ROOT"
 
 # ── summary ───────────────────────────────────────────────────────────────────
