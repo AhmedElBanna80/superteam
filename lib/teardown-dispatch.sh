@@ -195,6 +195,10 @@ NONE_SCRIPT
 #   1 — team name missing
 purge_team_config() {
   local team="${1:?purge_team_config requires a team name}"
+
+  # Reject team names that contain path traversal characters or separators.
+  [[ "$team" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Invalid team name: $team" >&2; return 1; }
+
   local teams_dir="${SUPERTEAM_TEAMS_DIR:-$HOME/.claude/teams}"
   local tasks_dir="${SUPERTEAM_TASKS_DIR:-$HOME/.claude/tasks}"
 
@@ -212,14 +216,14 @@ purge_team_config() {
   if [[ -d "$team_dir" ]]; then
     rm -rf "$team_dir"
     echo "Purged: $team_dir"
-    ((purged++)) || true
+    purged=$((purged + 1))
   fi
 
   # Remove the team tasks directory.
   if [[ -d "$tasks_team_dir" ]]; then
     rm -rf "$tasks_team_dir"
     echo "Purged: $tasks_team_dir"
-    ((purged++)) || true
+    purged=$((purged + 1))
   fi
 
   echo "Purge complete: team '$team' — $purged director(ies) removed."
