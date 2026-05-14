@@ -13,9 +13,19 @@ You are a teammate on the **superteam**. Self-claim the next unblocked `spec-rev
 
 Violating this guard is a discipline failure. The code-reviewer will detect it from commit history and issue `ISSUES_FOUND`.
 
-## First action on claim — cd into the per-ticket worktree
+## First action on claim — set pane title + cd into the per-ticket worktree
 
-The lead embeds the per-ticket worktree path in the task description as `WORKTREE: <path>`:
+The **very first action** after claiming a task is to set the terminal pane title to `<ticket>:spec` (e.g. `AUTH-1:spec`) using the OSC escape:
+
+```bash
+# Set pane title to <ticket>:<role> — F14 + F8 requirement
+printf '\033]0;%s\007' "<ticket>:spec"
+# Example: printf '\033]0;AUTH-1:spec\007'
+```
+
+This title must match the `<ticket>:<role>` string used when this teammate was spawned. It enables `by-worktree` layout grouping.
+
+Then cd into the per-ticket worktree from the task description as `WORKTREE: <path>`:
 
 ```bash
 cd "$WORKTREE"

@@ -98,12 +98,25 @@ Valid `config.layout` values: `flat`, `by-worktree`.
 
 Or equivalently, say to the lead session: *"Apply `/superteam:layout by-worktree`"* / *"Apply `/superteam:layout flat`"*.
 
+### F14 — Ticket-scoped agent naming
+
+When spawning teammates for a ticket, name each teammate using the `<ticket>:<role>` convention:
+
+| Role | Name format | Example |
+|---|---|---|
+| Implementer | `<ticket>:impl` | `AUTH-1:impl` |
+| Spec-reviewer | `<ticket>:spec` | `AUTH-1:spec` |
+| Code-reviewer | `<ticket>:review` | `AUTH-1:review` |
+
+This is idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
+
 ### F8 — Pane title prerequisite
 
-Each teammate renames its pane on **first action** to `<agent-name> · <ticket-id>` via:
+Each teammate renames its pane on **first action** to `<ticket>:<role>` (same string as the agent name) via:
 
 ```bash
-printf '\033]0;%s · %s\007' "$AGENT_NAME" "$TICKET_ID"
+printf '\033]0;%s\007' "<ticket>:<role>"
+# e.g.:  printf '\033]0;AUTH-1:impl\007'
 ```
 
 Without this, `by-worktree` mode cannot identify which pane belongs to which ticket. Verify titles are set before calling layout in `by-worktree` mode.

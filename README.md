@@ -63,8 +63,8 @@ The planner will:
 ```
 | Ticket   | Stage       | Owner         | Status      | Last Note                          |
 |----------|-------------|---------------|-------------|-------------------------------------|
-| AUTH-1   | impl        | implementer-1 | in-progress | Writing email validation tests      |
-| INFRA-7  | spec-review | spec-reviewer | pending     | —                                   |
+| AUTH-1   | impl        | AUTH-1:impl   | in-progress | Writing email validation tests      |
+| INFRA-7  | spec-review | INFRA-7:spec  | pending     | —                                   |
 
 2 ticket(s) open  ·  0 completed  ·  0 ISSUES_FOUND
 ```
@@ -114,9 +114,9 @@ Run it once after install, or anytime you want to switch models (e.g., dropping 
 ```
 planner                            shared task list                     teammates
 ───────                            ─────────────────                    ─────────
-"add login flow,                                                        superteam-implementer
- ticket AUTH-1"                                                         superteam-spec-reviewer
-                                                                        superteam-code-reviewer
+"add login flow,                                                        @AUTH-1:impl
+ ticket AUTH-1"                                                         @AUTH-1:spec
+                                                                        @AUTH-1:review
    │
    ├─► git worktree add
    │     ../worktrees/<repo>/AUTH-1 -b feat/AUTH-1
