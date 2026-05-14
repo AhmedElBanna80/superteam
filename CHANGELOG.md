@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.6.1...superteam-v0.7.0) (2026-05-14)
+
+
+### Features
+
+* **#59:** add multiplexer-spawn skill (cmux/tmux/iTerm2 routing) ([e69fccc](https://github.com/AhmedElBanna80/superteam/commit/e69fccc90c731a21dd8457a9a0a84c78fba0f6c8))
+* **#59:** multiplexer-spawn skill (cmux/tmux/iTerm2) ([a7267ff](https://github.com/AhmedElBanna80/superteam/commit/a7267ff8699f132283e76200a2b1b8aa8c6034c8))
+* add 'History rewrites & branch cleanup' section to README ([c8df963](https://github.com/AhmedElBanna80/superteam/commit/c8df963c7ecc8852f07dcb7113212a0e77096345))
+
+
+### Bug Fixes
+
+* **#59:** add CLI dispatch entrypoint + escape inputs against injection ([6346caf](https://github.com/AhmedElBanna80/superteam/commit/6346cafd3d1a6368ef56b0a6053c797e7d650f89))
+
 ## [0.6.1](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.6.0...superteam-v0.6.1) (2026-05-14)
 
 
