@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.7.0...superteam-v0.8.0) (2026-05-14)
+
+
+### Features
+
+* **#57:** runnable layout-dispatch entrypoint ([45f54e8](https://github.com/AhmedElBanna80/superteam/commit/45f54e8092c91a3b1bfe4b5e024351eed96ab498))
+
 ## [0.7.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.6.1...superteam-v0.7.0) (2026-05-14)
 
 
