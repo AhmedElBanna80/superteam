@@ -2,6 +2,7 @@
 # lib/layout-dispatch.sh — Pure functions for superteam layout dispatch
 #
 # Sourced by commands/layout.md (via Bash) and tests/layout.sh.
+# Also directly runnable: bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <mode> [--dry-run]
 # Zero dependencies beyond bash + standard POSIX tools.
 #
 # Public API:
@@ -9,6 +10,11 @@
 #   parse_ticket_groups  <pane-titles>    → "TICKET-N: agent-a agent-b ..." lines
 #   get_layout_commands  <mode> <mux> <pane-titles>  → printable command list (display only)
 #   layout_dispatch      <mode> <mux> <pane-titles>  → execute mux commands directly (no eval)
+#
+# Runnable entry point (when invoked directly, not sourced):
+#   bash layout-dispatch.sh <mode> [--dry-run]
+#     --dry-run   Print planned moves without executing. Reads pane titles from
+#                 $SUPERTEAM_DRY_RUN_PANES env var (for testing) or live mux query.
 
 # ---------------------------------------------------------------------------
 # validate_layout_mode <mode>
@@ -273,3 +279,109 @@ layout_dispatch() {
   echo ""
   echo "Layout applied: $mode"
 }
+
+# ---------------------------------------------------------------------------
+# _layout_main — Top-level entry point when script is invoked directly.
+# Usage: bash layout-dispatch.sh <mode> [--dry-run]
+#
+# Reads multiplexer from ~/.claude/superteam/config.json (falls back to cmux).
+# In --dry-run mode: uses $SUPERTEAM_DRY_RUN_PANES env var if set, otherwise
+# queries the live multiplexer. Prints planned moves; does NOT execute them.
+# ---------------------------------------------------------------------------
+_layout_main() {
+  local mode="${1:-}"
+  local dry_run=0
+
+  # Parse flags
+  local -a remaining=()
+  for arg in "$@"; do
+    case "$arg" in
+      --dry-run) dry_run=1 ;;
+      *) remaining+=("$arg") ;;
+    esac
+  done
+  mode="${remaining[0]:-}"
+
+  # Validate mode (exits non-zero on invalid)
+  validate_layout_mode "$mode" || exit 1
+
+  # Read config
+  local config="$HOME/.claude/superteam/config.json"
+  local mux="cmux"
+  if [[ -f "$config" ]]; then
+    mux=$(jq -r '.multiplexer // "cmux"' "$config" 2>/dev/null || echo "cmux")
+  fi
+
+  echo "=== superteam:layout $mode ($mux) ==="
+  echo ""
+
+  if [[ "$dry_run" -eq 1 ]]; then
+    # Dry-run: show planned moves without executing
+    local pane_titles="${SUPERTEAM_DRY_RUN_PANES:-}"
+
+    if [[ -z "$pane_titles" ]]; then
+      # Try to discover from live multiplexer
+      case "$mux" in
+        cmux)
+          pane_titles=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+          ;;
+        tmux)
+          pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
+          ;;
+        iterm2)
+          pane_titles=$(osascript -e \
+            'tell application "iTerm2" to tell current window to get name of every session of every tab' \
+            2>/dev/null | tr ',' '\n' | xargs 2>/dev/null || echo "")
+          ;;
+        *)
+          pane_titles=""
+          ;;
+      esac
+    fi
+
+    echo "# Dry-run: planned moves for '$mode' layout"
+    echo ""
+    get_layout_commands "$mode" "$mux" "$pane_titles"
+    echo ""
+    echo "Layout (dry-run): $mode — no commands executed"
+  else
+    # Live execution: query multiplexer and apply layout
+    local pane_titles=""
+    case "$mux" in
+      cmux)
+        pane_titles=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+        ;;
+      tmux)
+        pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
+        ;;
+      iterm2)
+        pane_titles=$(osascript -e \
+          'tell application "iTerm2" to tell current window to get name of every session of every tab' \
+          2>/dev/null | tr ',' '\n' | xargs 2>/dev/null || echo "")
+        ;;
+      none|*)
+        echo "Multiplexer '$mux' does not support pane manipulation — layout is a no-op."
+        echo ""
+        echo "Layout applied: $mode"
+        exit 0
+        ;;
+    esac
+
+    case "$mode" in
+      flat)
+        _layout_dispatch_flat "$mux"
+        ;;
+      by-worktree)
+        _layout_dispatch_by_worktree "$mux" "$pane_titles"
+        ;;
+    esac
+
+    echo ""
+    echo "Layout applied: $mode"
+  fi
+}
+
+# Run main only when the script is invoked directly (not sourced)
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  _layout_main "$@"
+fi

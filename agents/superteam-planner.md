@@ -25,7 +25,7 @@ The planner OWNS these:
 
    This opens a new surface/window/split in the active multiplexer and sets the pane title automatically. Falls back to the Agent tool (in-process) when multiplexer is `none`. Detection priority: `cmux` ($CMUX_WORKSPACE_ID) → `tmux` ($TMUX) → `iterm2` ($TERM_PROGRAM=iTerm.app) → `none`.
 2. **Title sync** — first action of each teammate is to set the multiplexer pane title to the same `<ticket>:<role>` string via OSC escape: `printf '\033]0;<ticket>:<role>\007'`. Without this, `by-worktree` layout mode cannot identify which pane belongs to which ticket.
-3. **Layout** — invoke `superteam:layout <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
+3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
 4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.
 5. **Cleanup** — `/superteam:gc` and `/superteam:teardown` purge stale team config when active-member count hits zero.
 

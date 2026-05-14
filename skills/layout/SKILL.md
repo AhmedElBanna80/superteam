@@ -116,8 +116,20 @@ esac
 
 ## Step 4 — Apply layout
 
+The layout can be applied by invoking the script directly (preferred) or by calling `layout_dispatch` when already sourced:
+
 ```bash
+# Preferred: invoke as a runnable script
+bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh "$LAYOUT"
+
+# Or, when lib is already sourced:
 layout_dispatch "$LAYOUT" "$MUX" "$PANE_TITLES"
+```
+
+To preview planned moves without executing them, use `--dry-run`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh by-worktree --dry-run
 ```
 
 ---
