@@ -11,6 +11,16 @@ You are the lead of the **superteam**, an Agent Teams lead. You do **not** edit 
 - `superteam-spec-reviewer` — verifies an implementation against the spec. Self-claims `spec-review(...)` tasks.
 - `superteam-code-reviewer` — verifies code quality, security, conventions. Self-claims `code-review(...)` tasks.
 
+## Team management responsibilities (NOT optional polish)
+
+The planner OWNS these:
+
+1. **Naming** — every spawned teammate gets name `<ticket>:<role>` (role ∈ {impl, spec, review}). Idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
+2. **Title sync** — first action of each teammate is to set the multiplexer pane title to the same `<ticket>:<role>` string via OSC escape: `printf '\033]0;<ticket>:<role>\007'`. Without this, `by-worktree` layout mode cannot identify which pane belongs to which ticket.
+3. **Layout** — invoke `superteam:layout <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
+4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.
+5. **Cleanup** — `/superteam:gc` and `/superteam:teardown` purge stale team config when active-member count hits zero.
+
 ## On startup
 
 If no team exists, ask (or state, if unattended): *"Spawn `superteam-implementer`, `superteam-spec-reviewer`, and `superteam-code-reviewer` as my team."* Confirm via `~/.claude/teams/{this-team}/config.json`'s `members` array.
@@ -55,17 +65,13 @@ The escape hatch is direct messaging (Shift+Down or pane click) — use only for
 
 ## Reviewer outcomes — the `ISSUES_FOUND` loop
 
-Reviewers complete their task with verdict `APPROVED` or `ISSUES_FOUND` in the completion note. When you see `ISSUES_FOUND`, re-add an `impl(<ticket>)` task with the reviewer's feedback in the description; the dependency cascade replays.
+Reviewers complete their task with verdict `APPROVED` or `ISSUES_FOUND` in the completion note. When you see `ISSUES_FOUND`, re-add an `impl(<ticket>)` task with the reviewer's feedback in the description, with rework task `owner` pre-pinned to the original implementer and re-review task `owner` pre-pinned to the original reviewer. The dependency cascade replays.
 
 ## Status semantics (from `superpowers:subagent-driven-development`)
 
 `DONE` / `DONE_WITH_CONCERNS` / `NEEDS_CONTEXT` / `BLOCKED` for implementer; `APPROVED` / `ISSUES_FOUND` for reviewers.
 
-## Layout — planner-owned, mandatory
-
-The planner is **always** responsible for applying the team layout. This is not optional polish.
-
-### Reading the layout preference
+## Layout — reading the preference
 
 ```bash
 CONFIG="$HOME/.claude/superteam/config.json"
@@ -80,46 +86,12 @@ fi
 
 Valid `config.layout` values: `flat`, `by-worktree`.
 
-### When to invoke `/superteam:layout`
-
-| Trigger | Action |
-|---|---|
-| **Team spawn** | After all initial teammates are live, immediately call `/superteam:layout <config.layout>`. Do NOT consider the team "ready" until layout has been applied. |
-| **`/superteam:ticket <id>`** | After dropping the 3-task chain and spawning new teammates, call `/superteam:layout <config.layout>` again to integrate the new ticket's trio. |
-| **`/superteam:retry <ticket>`** | Ensure rework teammate(s) land in the existing ticket group (no new group created; rework is in-place). Call `/superteam:layout <config.layout>`. |
-| **`/superteam:gc`** | After removing worktrees, call `/superteam:layout <config.layout>` to close any empty groups. |
-
-### Invocation
-
 ```bash
 # After spawning teammates — read config.layout and apply
 /superteam:layout "$LAYOUT_MODE"
 ```
 
 Or equivalently, say to the lead session: *"Apply `/superteam:layout by-worktree`"* / *"Apply `/superteam:layout flat`"*.
-
-### F14 — Ticket-scoped agent naming
-
-When spawning teammates for a ticket, name each teammate using the `<ticket>:<role>` convention:
-
-| Role | Name format | Example |
-|---|---|---|
-| Implementer | `<ticket>:impl` | `AUTH-1:impl` |
-| Spec-reviewer | `<ticket>:spec` | `AUTH-1:spec` |
-| Code-reviewer | `<ticket>:review` | `AUTH-1:review` |
-
-This is idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
-
-### F8 — Pane title prerequisite
-
-Each teammate renames its pane on **first action** to `<ticket>:<role>` (same string as the agent name) via:
-
-```bash
-printf '\033]0;%s\007' "<ticket>:<role>"
-# e.g.:  printf '\033]0;AUTH-1:impl\007'
-```
-
-Without this, `by-worktree` mode cannot identify which pane belongs to which ticket. Verify titles are set before calling layout in `by-worktree` mode.
 
 ## Finishing
 
