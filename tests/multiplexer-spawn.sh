@@ -194,6 +194,63 @@ assert_contains "planner.md references iterm2 spawn" "iterm2" "$planner_content"
 assert_contains "planner.md fallback to Agent tool" "Agent"  "$planner_content"
 assert_contains "planner.md spawn command example" "spawn"   "$planner_content"
 
+# ── T12: CLI dispatch — direct invocation of lib/multiplexer-spawn.sh ─────────
+echo ""
+echo "▶ T12: lib/multiplexer-spawn.sh has CLI dispatch entrypoint"
+
+# T12a: calling the script directly with 'spawn' + none-backend produces output
+cli_out=$(CMUX_WORKSPACE_ID="" TMUX="" TERM_PROGRAM="" \
+          bash "$LIB" spawn "CLI-1:impl" "/tmp/worktree-cli" "/tmp/cli-prompt.md" 2>&1)
+assert_contains "CLI direct: produces output for none backend"  "CLI-1:impl"      "$cli_out"
+assert_contains "CLI direct: mentions multiplexer or spawn"      "none"            "$cli_out"
+
+# T12b: calling the script with 'spawn' for cmux (mocked via env) produces output
+cli_cmux_out=$(CMUX_WORKSPACE_ID="ws-test" TMUX="" TERM_PROGRAM="" \
+               bash "$LIB" spawn "CLI-2:spec" "/tmp/worktree-cli" "/tmp/cli-prompt.md" 2>&1)
+assert_contains "CLI direct cmux: references agent name" "CLI-2:spec"           "$cli_cmux_out"
+assert_contains "CLI direct cmux: references cmux"       "cmux"                 "$cli_cmux_out"
+
+# T12c: calling with no args should print usage and exit non-zero
+cli_noargs_exit=0
+bash "$LIB" >/dev/null 2>&1 || cli_noargs_exit=$?
+assert_equals "CLI direct: no args → non-zero exit" "1" "$cli_noargs_exit"
+
+# T12d: calling with unknown subcommand exits non-zero
+cli_bad_exit=0
+bash "$LIB" invalid-subcommand >/dev/null 2>&1 || cli_bad_exit=$?
+assert_equals "CLI direct: unknown subcommand → non-zero exit" "1" "$cli_bad_exit"
+
+# ── T13: single-quote injection safety ────────────────────────────────────────
+echo ""
+echo "▶ T13: get_spawn_commands escapes/handles paths with single quotes"
+
+# A path containing a single-quote must not cause the shell to crash or produce
+# garbled output — the name, cwd, and prompt should appear in output.
+tricky_name="TICK-1:impl"
+tricky_cwd="/tmp/work tree's path"
+tricky_prompt="/tmp/it's-a-prompt.md"
+
+safe_cmux=$(get_spawn_commands "cmux" "$tricky_name" "$tricky_cwd" "$tricky_prompt" 2>&1) && sq_exit=0 || sq_exit=$?
+assert_equals "cmux: single-quote path does not crash get_spawn_commands" "0" "$sq_exit"
+assert_contains "cmux: output still contains agent name" "$tricky_name" "$safe_cmux"
+
+safe_tmux=$(get_spawn_commands "tmux" "$tricky_name" "$tricky_cwd" "$tricky_prompt" 2>&1) && sq_tmux_exit=0 || sq_tmux_exit=$?
+assert_equals "tmux: single-quote path does not crash get_spawn_commands" "0" "$sq_tmux_exit"
+assert_contains "tmux: output still contains agent name" "$tricky_name" "$safe_tmux"
+
+# ── T14: iTerm2 osascript escaping ────────────────────────────────────────────
+echo ""
+echo "▶ T14: get_spawn_commands iterm2 handles names/paths with spaces"
+
+space_name="TICK-2:impl"
+space_cwd="/tmp/work trees/TICK-2"
+space_prompt="/tmp/prompts/tick 2.md"
+
+iterm2_space=$(get_spawn_commands "iterm2" "$space_name" "$space_cwd" "$space_prompt" 2>&1) && it_exit=0 || it_exit=$?
+assert_equals "iterm2: path with spaces does not crash get_spawn_commands" "0" "$it_exit"
+assert_contains "iterm2: output still contains agent name" "$space_name" "$iterm2_space"
+assert_contains "iterm2: output still references osascript"  "osascript"  "$iterm2_space"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════"
