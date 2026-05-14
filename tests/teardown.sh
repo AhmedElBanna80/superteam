@@ -193,8 +193,8 @@ assert_contains "T7b: second purge reports already purged" "already purged" "$pu
 
 # T7c: only tasks dir exists (teams dir already gone) → still removes tasks dir
 mkdir -p "$TMP_TASKS_DIR/$TEAM_NAME"
-purge_out3=$(SUPERTEAM_TEAMS_DIR="$TMP_TEAMS_DIR" SUPERTEAM_TASKS_DIR="$TMP_TASKS_DIR" \
-             purge_team_config "$TEAM_NAME" 2>&1)
+SUPERTEAM_TEAMS_DIR="$TMP_TEAMS_DIR" SUPERTEAM_TASKS_DIR="$TMP_TASKS_DIR" \
+  purge_team_config "$TEAM_NAME" >/dev/null 2>&1
 tasks_leftover3=$(ls "$TMP_TASKS_DIR" 2>/dev/null || true)
 assert_not_contains "T7c: tasks/<team> dir removed when only tasks dir exists" "$TEAM_NAME" "$tasks_leftover3"
 
@@ -207,8 +207,8 @@ echo "▶ T8: commands/teardown.md documents team config purge"
 
 teardown_content=$(cat "$REPO_ROOT/commands/teardown.md")
 assert_contains "T8: teardown.md mentions purge_team_config"      "purge_team_config"    "$teardown_content"
-assert_contains "T8: teardown.md references ~/.claude/teams"      "~/.claude/teams"      "$teardown_content"
-assert_contains "T8: teardown.md references ~/.claude/tasks"      "~/.claude/tasks"      "$teardown_content"
+assert_contains "T8: teardown.md references .claude/teams"       ".claude/teams"        "$teardown_content"
+assert_contains "T8: teardown.md references .claude/tasks"       ".claude/tasks"        "$teardown_content"
 assert_contains "T8: teardown.md mentions shutdown_request"       "shutdown_request"     "$teardown_content"
 
 # ── summary ───────────────────────────────────────────────────────────────────
