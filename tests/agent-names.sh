@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/agent-names.sh — F14: ticket-scoped agent names
 # Verifies the <ticket>:<role> naming convention is applied throughout agent prompts.
-set -euo pipefail
+set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PASS=0
@@ -10,14 +10,14 @@ FAILURES=()
 
 check() {
   local desc="$1"
-  local result="$2"
-  if [[ "$result" == "0" ]]; then
+  local cmd="$2"
+  if eval "$cmd" 2>/dev/null; then
     echo "  PASS: $desc"
-    ((PASS++))
+    ((PASS++)) || true
   else
     echo "  FAIL: $desc"
     FAILURES+=("$desc")
-    ((FAIL++))
+    ((FAIL++)) || true
   fi
 }
 
@@ -26,66 +26,64 @@ echo ""
 
 # ── 1. planner spawns teammates with <ticket>:<role> naming ──────────────────
 echo "--- planner.md ---"
-# Planner should reference <ticket>:<role> naming pattern
-grep -q '<ticket>:<role>' "$REPO_ROOT/agents/superteam-planner.md" 2>/dev/null
-check "planner.md contains '<ticket>:<role>' template string" "$?"
+check "planner.md contains '<ticket>:<role>' template string" \
+  "grep -q '<ticket>:<role>' \"$REPO_ROOT/agents/superteam-planner.md\""
 
-# Planner should name teammates like AUTH-1:impl, AUTH-1:spec, AUTH-1:review
-grep -qE ':[impl|spec|review]' "$REPO_ROOT/agents/superteam-planner.md" 2>/dev/null
-check "planner.md references :<role> suffix" "$?"
+check "planner.md references :<role> suffix (impl/spec/review)" \
+  "grep -qE ':[impl|spec|review]|:impl|:spec|:review' \"$REPO_ROOT/agents/superteam-planner.md\""
 
 echo ""
 
 # ── 2. implementer sets terminal title to <ticket>:<role> ────────────────────
 echo "--- superteam-implementer.md ---"
-grep -q 'printf' "$REPO_ROOT/agents/superteam-implementer.md" 2>/dev/null
-check "implementer.md contains printf for title-set" "$?"
+check "implementer.md contains printf for title-set" \
+  "grep -q 'printf' \"$REPO_ROOT/agents/superteam-implementer.md\""
 
-grep -qE "\\\\033\]0;" "$REPO_ROOT/agents/superteam-implementer.md" 2>/dev/null
-check "implementer.md uses OSC escape \\033]0; for pane title" "$?"
+check "implementer.md uses OSC escape \\033]0; for pane title" \
+  "grep -qE '\\\\033.0;' \"$REPO_ROOT/agents/superteam-implementer.md\""
 
-grep -qE '<ticket>:<role>|<ticket>:impl' "$REPO_ROOT/agents/superteam-implementer.md" 2>/dev/null
-check "implementer.md references <ticket>:<role> or <ticket>:impl title string" "$?"
+check "implementer.md references <ticket>:<role> or <ticket>:impl title string" \
+  "grep -qE '<ticket>:<role>|<ticket>:impl' \"$REPO_ROOT/agents/superteam-implementer.md\""
 
 echo ""
 
 # ── 3. spec-reviewer sets terminal title to <ticket>:<role> ─────────────────
 echo "--- superteam-spec-reviewer.md ---"
-grep -q 'printf' "$REPO_ROOT/agents/superteam-spec-reviewer.md" 2>/dev/null
-check "spec-reviewer.md contains printf for title-set" "$?"
+check "spec-reviewer.md contains printf for title-set" \
+  "grep -q 'printf' \"$REPO_ROOT/agents/superteam-spec-reviewer.md\""
 
-grep -qE "\\\\033\]0;" "$REPO_ROOT/agents/superteam-spec-reviewer.md" 2>/dev/null
-check "spec-reviewer.md uses OSC escape \\033]0; for pane title" "$?"
+check "spec-reviewer.md uses OSC escape \\033]0; for pane title" \
+  "grep -qE '\\\\033.0;' \"$REPO_ROOT/agents/superteam-spec-reviewer.md\""
 
-grep -qE '<ticket>:<role>|<ticket>:spec' "$REPO_ROOT/agents/superteam-spec-reviewer.md" 2>/dev/null
-check "spec-reviewer.md references <ticket>:<role> or <ticket>:spec title string" "$?"
+check "spec-reviewer.md references <ticket>:<role> or <ticket>:spec title string" \
+  "grep -qE '<ticket>:<role>|<ticket>:spec' \"$REPO_ROOT/agents/superteam-spec-reviewer.md\""
 
 echo ""
 
 # ── 4. code-reviewer sets terminal title to <ticket>:<role> ─────────────────
 echo "--- superteam-code-reviewer.md ---"
-grep -q 'printf' "$REPO_ROOT/agents/superteam-code-reviewer.md" 2>/dev/null
-check "code-reviewer.md contains printf for title-set" "$?"
+check "code-reviewer.md contains printf for title-set" \
+  "grep -q 'printf' \"$REPO_ROOT/agents/superteam-code-reviewer.md\""
 
-grep -qE "\\\\033\]0;" "$REPO_ROOT/agents/superteam-code-reviewer.md" 2>/dev/null
-check "code-reviewer.md uses OSC escape \\033]0; for pane title" "$?"
+check "code-reviewer.md uses OSC escape \\033]0; for pane title" \
+  "grep -qE '\\\\033.0;' \"$REPO_ROOT/agents/superteam-code-reviewer.md\""
 
-grep -qE '<ticket>:<role>|<ticket>:review' "$REPO_ROOT/agents/superteam-code-reviewer.md" 2>/dev/null
-check "code-reviewer.md references <ticket>:<role> or <ticket>:review title string" "$?"
+check "code-reviewer.md references <ticket>:<role> or <ticket>:review title string" \
+  "grep -qE '<ticket>:<role>|<ticket>:review' \"$REPO_ROOT/agents/superteam-code-reviewer.md\""
 
 echo ""
 
 # ── 5. ticket.md documents the naming convention ────────────────────────────
 echo "--- commands/ticket.md ---"
-grep -qE '<ticket>:<role>|ticket.{0,10}:impl' "$REPO_ROOT/commands/ticket.md" 2>/dev/null
-check "ticket.md documents <ticket>:<role> naming convention" "$?"
+check "ticket.md documents <ticket>:<role> naming convention" \
+  "grep -qE '<ticket>:<role>|ticket.{0,10}:impl' \"$REPO_ROOT/commands/ticket.md\""
 
 echo ""
 
 # ── 6. README uses @<id>:impl naming ────────────────────────────────────────
 echo "--- README.md ---"
-grep -qE '@[A-Z]+-[0-9]+:impl|AUTH-1:impl' "$REPO_ROOT/README.md" 2>/dev/null
-check "README.md uses @<id>:impl style naming (e.g. @AUTH-1:impl)" "$?"
+check "README.md uses @<id>:impl style naming (e.g. @AUTH-1:impl)" \
+  "grep -qE '@[A-Z]+-[0-9]+:impl|AUTH-1:impl' \"$REPO_ROOT/README.md\""
 
 echo ""
 echo "=== Results: ${PASS} passed, ${FAIL} failed ==="

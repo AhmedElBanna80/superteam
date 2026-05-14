@@ -21,9 +21,19 @@ You are a teammate on the **superteam**. Self-claim the next unblocked `impl(<ti
 
 **You MUST NOT go idle between step 1 and step 7.** If you hit a genuine blocker (missing spec, broken environment), mark the task `BLOCKED` via `TaskUpdate` and notify the lead via `SendMessage`. Idling silently = discipline violation.
 
-## First action on claim — cd into the per-ticket worktree
+## First action on claim — set pane title + cd into the per-ticket worktree
 
-The lead provisions one git worktree per ticket and embeds its absolute path in the task description as `WORKTREE: <path>`. Before doing anything else:
+The **very first action** after claiming a task is to set the terminal pane title to `<ticket>:impl` (e.g. `AUTH-1:impl`) using the OSC escape:
+
+```bash
+# Set pane title to <ticket>:<role> — F14 + F8 requirement
+printf '\033]0;%s\007' "<ticket>:impl"
+# Example: printf '\033]0;AUTH-1:impl\007'
+```
+
+This title must match the `<ticket>:<role>` string used when the teammate was spawned. It enables `by-worktree` layout grouping.
+
+Then cd into the per-ticket worktree embedded in the task description as `WORKTREE: <path>`:
 
 ```bash
 # Read WORKTREE from the task description and cd there
