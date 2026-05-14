@@ -91,13 +91,58 @@ get_teardown_commands "$MUX" | bash
 
 ---
 
-## Step 4 — Final summary
+## Step 4 — Purge team config (F11)
 
-After the teardown runs, print a one-line summary:
+After the multiplexer panes are closed, purge the persisted team config so that stale member state does not accumulate across sessions.
 
-> "✓ Teardown complete. Multiplexer: `<MUX>`. Lead pane preserved."
+### 4a — Send shutdown_request to every active member
+
+Before removing files, signal each active member to shut down gracefully.  Use `SendMessage` to every member listed in `~/.claude/teams/<team>/config.json` with `type: "shutdown_request"`, then wait up to **10 seconds** for each `shutdown_response`.  Members that do not acknowledge within the timeout are considered stale and will be purged anyway.
+
+```jsonc
+// Example shutdown_request (repeat for each active member)
+{ "type": "shutdown_request" }
+```
+
+### 4b — Remove team directories once member count is zero
+
+Once all members have acknowledged (or the timeout has elapsed), call `purge_team_config` to delete:
+
+- `~/.claude/teams/<team>/` — team roster and config (`config.json`)
+- `~/.claude/tasks/<team>/` — team task state
+
+```bash
+# Source the library if not already done (Step 1 normally handles this)
+# source "$LIB_DIR/teardown-dispatch.sh"
+
+TEAM_NAME=$(python3 -c "
+import json, sys
+try:
+    d = json.load(open('${SUPERTEAM_CONFIG:-$HOME/.claude/superteam/config.json}'))
+    print(d.get('team', ''))
+except Exception:
+    print('')
+" 2>/dev/null)
+
+if [[ -n "$TEAM_NAME" ]]; then
+  purge_team_config "$TEAM_NAME"
+else
+  echo "No team name found in config — skipping directory purge."
+fi
+```
+
+`purge_team_config` is **idempotent**: if `~/.claude/teams/<team>/` and `~/.claude/tasks/<team>/` are already absent it exits cleanly with a "already purged" message.
+
+---
+
+## Step 5 — Final summary
+
+After the teardown and purge run, print a one-line summary:
+
+> "✓ Teardown complete. Multiplexer: `<MUX>`. Lead pane preserved. Team config purged."
 
 If any pane failed to close, list the failures and suggest the user close them manually.
+If the purge step failed, warn: "Could not remove team config directories — check permissions on `~/.claude/teams/` and `~/.claude/tasks/`."
 
 ---
 
@@ -110,6 +155,8 @@ If any pane failed to close, list the failures and suggest the user close them m
 | iTerm2 not running when mux=iterm2 | AppleScript will emit an error; print: "iTerm2 does not appear to be running." Abort. |
 | Config missing | Fall back to `none` mode, inform user (see Step 2). |
 | Partial failure (some panes closed, some not) | Print summary of what succeeded, list failures. Do NOT re-attempt automatically. |
+| Member does not send `shutdown_response` within 10 s | Mark member as stale; proceed to purge anyway. |
+| `purge_team_config` cannot remove directories (permission error) | Warn user: "Could not remove `~/.claude/teams/<team>` — check permissions." Do NOT abort the overall teardown. |
 
 ---
 
