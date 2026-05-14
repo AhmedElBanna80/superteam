@@ -139,13 +139,23 @@ echo "$EXISTING" | jq \
 echo "Config written to $CONFIG"
 ```
 
-## Step 6 — Apply the model choices
+## Step 6 — Apply the model choices via apply-overrides.sh
 
-For each of the four agents whose model the user changed, use the `Edit` tool on `$BASE/superteam-<role>.md` (where `$BASE` was resolved in Step 0 — the plugin cache path if the plugin is installed, otherwise `~/.claude/agents/`). Replace the existing `model: ...` line in the YAML frontmatter with the chosen model.
+The model choices are persisted in `config.json` (Step 7). After writing `config.json`, apply them immediately by running the override hook:
 
-The line to find and replace is in the frontmatter block (between the two `---` markers at the top of each file). Find the line that starts with `model:` and replace its value.
+```bash
+bash "${CLAUDE_PLUGIN_DIR:-$(dirname "$0")/..}/hooks/apply-overrides.sh"
+```
 
-**Important:** Only edit the frontmatter's `model:` line. Do not modify any other content in the file.
+Or if running from within Claude Code where the repo path is known:
+
+```bash
+SUPERTEAM_AGENT_BASE="$BASE" bash hooks/apply-overrides.sh
+```
+
+`apply-overrides.sh` reads `~/.claude/superteam/config.json` and rewrites the `model:` frontmatter line in each agent file found at `$BASE`. It is **idempotent** — running it multiple times produces the same result.
+
+**Model overrides survive plugin updates.** Because choices are stored in `config.json` (not only in the plugin cache files), running `claude /plugin update superteam` will reset the cache files to shipped defaults, but `apply-overrides.sh` automatically re-applies your saved choices on the next session start. You do **not** need to re-run `/superteam:setup` after a plugin update.
 
 ## Step 7 — Persist choices to ~/.claude/superteam/config.json (F6)
 
