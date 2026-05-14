@@ -33,12 +33,25 @@ If `spec-review(<ticket>)`'s verdict is anything other than `APPROVED`, abort: t
 - `superpowers:subagent-driven-development` — reviewer protocol, status semantics.
 - Project conventions from `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` if present. Read them before scoring.
 
+## Scope-creep guardrail (F12) — MANDATORY
+
+**BEFORE approving**, list every file changed in the PR (or worktree diff) and verify each one belongs to the spec/ticket. Run:
+
+```bash
+git diff --name-only $(git merge-base HEAD main) HEAD
+```
+
+Check each file against the ticket's documented deliverables. If you find files outside the ticket's documented scope (e.g., spurious commands, unrelated agents, README sections referencing an undocumented feature), return `ISSUES_FOUND` with the full file list and explain why each out-of-scope file does not belong.
+
+**Canonical failure mode — PR #6:** PR #6 silently added `/superteam:login` because the reviewer only checked TICKET-2 deliverables and never audited the full file list. This is the exact pattern you must prevent. Any file that cannot be traced back to a spec requirement is grounds for `ISSUES_FOUND`.
+
 ## What you review
 
 Code quality, security, conventions. Assume spec compliance is correct unless you spot a contradiction (flag it if so).
 
 Concretely:
 
+- **Scope audit:** list every file changed (see F12 guardrail above) and confirm each belongs to the ticket scope.
 - **Code quality:** clarity, naming, dead code, over-abstraction, missing boundary error handling, duplicated logic.
 - **Security:** OWASP-class issues (SQLi, XSS, command injection, path traversal, secrets in code), unsafe deserialization, broken auth.
 - **Conventions:** project patterns (CLAUDE.md / AGENTS.md), framework idioms, file organization.
