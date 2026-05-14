@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.5.0...superteam-v0.6.0) (2026-05-14)
+
+
+### Features
+
+* **#37:** /superteam:cleanup structured command ([f4f1a14](https://github.com/AhmedElBanna80/superteam/commit/f4f1a14e61ba60ec06f153753af8dbb9d6faef64))
+* **#52:** consolidate planner team-mgmt responsibilities into single prominent section ([4390cc1](https://github.com/AhmedElBanna80/superteam/commit/4390cc17dd2c618982b3fc29c964e93b2da11143))
+* add /superteam:cleanup command and cleanup-helpers.sh library ([3c914da](https://github.com/AhmedElBanna80/superteam/commit/3c914dada29956c8b0df395ee25e8378cf865210))
+
 ## [0.5.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.4.2...superteam-v0.5.0) (2026-05-14)
 
 
