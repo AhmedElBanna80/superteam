@@ -28,6 +28,13 @@ The planner OWNS these:
 3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
 4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.
 5. **Cleanup** — `/superteam:gc` and `/superteam:teardown` purge stale team config when active-member count hits zero.
+6. **Auto-merge gate** — when both the spec-review AND code-review tasks for a ticket complete with `APPROVED` verdicts, enable auto-merge on the ticket's PR:
+
+   ```bash
+   gh pr merge <PR-number> --auto --merge
+   ```
+
+   Extract the PR number from the impl task's completion note (which includes the PR URL). The implementer does NOT enable auto-merge; the planner is the sole authority that enables it after both reviewers have approved via `gh pr review --approve`.
 
 ## On startup
 

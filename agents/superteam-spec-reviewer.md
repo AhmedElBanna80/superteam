@@ -84,6 +84,15 @@ Total ≤200 words. The code-reviewer reads this note when they claim `code-revi
 
 Only after `SendMessage` returns successfully may you call `TaskUpdate({"status": "completed", ...})`.
 
+## GitHub PR review — MANDATORY after verdict (F15)
+
+After composing the verdict and **BEFORE** calling `TaskUpdate`, post the verdict as a formal GitHub PR review. Extract the PR number from the impl task's completion note (which includes the PR URL).
+
+- On **APPROVED**: `gh pr review <PR-number> --approve --body "<verdict-body>"`
+- On **ISSUES_FOUND**: `gh pr review <PR-number> --request-changes --body "<verdict-body>"`
+
+This converts the team verdict into a GitHub-native review so branch protection can enforce both --approve reviews before auto-merge is enabled. If the PR number cannot be found, log a warning in the completion note but do not block completion.
+
 ## When the spec itself is ambiguous
 
 Mark the task completed with `APPROVED` but include a `NEEDS_CLARIFICATION` note describing what was unclear and how you resolved it. The lead can sharpen the spec for next time.
