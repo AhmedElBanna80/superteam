@@ -109,6 +109,47 @@ assert_file_contains "SKILL.md references layout-dispatch.sh runnable command" \
 echo ""
 
 # ─────────────────────────────────────────────────────────────────────────────
+# 7. Issue #66 regression: config key 'layout' (not 'config.layout') is read
+# ─────────────────────────────────────────────────────────────────────────────
+echo "--- 7. Issue #66: .layout key resolves correctly from config.json ---"
+
+FIXTURE_CONFIG=$(mktemp /tmp/superteam-test-config-XXXXXX.json)
+echo '{"layout": "by-worktree"}' > "$FIXTURE_CONFIG"
+
+# Simulate Step 0 of commands/layout.md: read layout mode from config
+RESOLVED_MODE=$(jq -r '.layout // "flat"' "$FIXTURE_CONFIG")
+if [[ "$RESOLVED_MODE" == "by-worktree" ]]; then
+  pass "jq .layout reads by-worktree from config correctly"
+else
+  fail "jq .layout reads by-worktree from config correctly — got '$RESOLVED_MODE'"
+fi
+
+# Confirm the old broken key .["config.layout"] does NOT resolve the value
+# (regression guard: this is what caused the silent flat fallback in #66)
+BROKEN_MODE=$(jq -r '.["config.layout"] // "flat"' "$FIXTURE_CONFIG")
+if [[ "$BROKEN_MODE" == "flat" ]]; then
+  pass "old .config.layout key falls back to flat when only .layout key is set"
+else
+  fail "old .config.layout key should fall back to flat — got '$BROKEN_MODE'"
+fi
+
+rm -f "$FIXTURE_CONFIG"
+
+# layout.md Step 0 must use .layout key (not the broken .["config.layout"] key)
+LAYOUT_CMD="$REPO_ROOT/commands/layout.md"
+assert_file_contains "layout.md Step 0 uses .layout jq key" \
+  '.layout // "flat"' \
+  "$LAYOUT_CMD"
+
+# setup.md Step 5b must write the 'layout' key (not 'config.layout')
+SETUP_CMD="$REPO_ROOT/commands/setup.md"
+assert_file_contains "setup.md Step 5b writes 'layout' key in jq merge" \
+  '"layout": $layout' \
+  "$SETUP_CMD"
+
+echo ""
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Summary
 # ─────────────────────────────────────────────────────────────────────────────
 echo "=================================="
