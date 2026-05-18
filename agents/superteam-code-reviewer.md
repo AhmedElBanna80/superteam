@@ -93,3 +93,12 @@ Total ≤300 words.
 - Ticket identifier
 
 Only after `SendMessage` returns successfully may you call `TaskUpdate({"status": "completed", ...})`.
+
+## GitHub PR review — MANDATORY after verdict (F15)
+
+After composing the verdict and **BEFORE** calling `TaskUpdate`, post the verdict as a formal GitHub PR review. Extract the PR number from the impl task's completion note (which includes the PR URL).
+
+- On **APPROVED**: `gh pr review <PR-number> --approve --body "<verdict-body>"`
+- On **ISSUES_FOUND**: `gh pr review <PR-number> --request-changes --body "<verdict-body>"`
+
+This converts the team verdict into a GitHub-native review so branch protection can require both --approve reviews before auto-merge fires. If the PR number cannot be found, log a warning in the completion note but do not block completion.

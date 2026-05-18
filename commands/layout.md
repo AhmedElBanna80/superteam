@@ -12,13 +12,13 @@ Invoke the superteam layout skill to arrange running teammate panes. Supports tw
 /superteam:layout by-worktree
 ```
 
-If `[mode]` is omitted, reads the persisted preference from `~/.claude/superteam/config.json` (`config.layout` field). Falls back to `flat` if the file is absent.
+If `[mode]` is omitted, reads the persisted preference from `~/.claude/superteam/config.json` (`layout` field). Falls back to `flat` if the file is absent.
 
 ---
 
 ## What this command does
 
-1. **Reads config** — loads `~/.claude/superteam/config.json` to get `multiplexer` and `config.layout`.
+1. **Reads config** — loads `~/.claude/superteam/config.json` to get `multiplexer` and `layout`.
 2. **Validates mode** — rejects anything other than `flat` or `by-worktree`.
 3. **Collects pane titles** — queries the live multiplexer for currently open panes. Titles must be in the form `<agent-name> · <ticket-id>` (set by each teammate on first action per F8).
 4. **Groups by ticket** — for `by-worktree`, parses titles to identify which agents belong to which ticket.
@@ -37,7 +37,7 @@ MODE="${1:-}"   # command argument, if any
 
 if [[ -z "$MODE" ]]; then
   if [[ -f "$CONFIG" ]]; then
-    MODE=$(jq -r '.["config.layout"] // "flat"' "$CONFIG")
+    MODE=$(jq -r '.layout // "flat"' "$CONFIG")
   else
     MODE="flat"
   fi
@@ -114,7 +114,7 @@ layout_dispatch "$MODE" "$MUX" "$PANE_TITLES"
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `config.layout` | string | `"flat"` | Preferred layout mode. Set by `/superteam:setup`. |
+| `layout` | string | `"flat"` | Preferred layout mode. Set by `/superteam:setup`. |
 | `multiplexer` | string | `"cmux"` | Terminal multiplexer. Set by `/superteam:setup`. |
 
 ---
@@ -154,4 +154,4 @@ The planner calls this command automatically:
 - After rework retry (`/superteam:retry`).
 - After worktree cleanup (`/superteam:gc`).
 
-The planner reads `config.layout` from `config.json` to determine which mode to use.
+The planner reads `layout` from `config.json` to determine which mode to use.

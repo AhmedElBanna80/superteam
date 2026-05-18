@@ -249,6 +249,29 @@ If you used the older [`cmux-tab-agents`](https://github.com/AhmedElBanna80/cmux
 
 All your existing tickets and workflow patterns transfer — only the dispatch grammar changes.
 
+## Branch protection setup (one-time, per repo)
+
+For the team-review workflow to gate auto-merge correctly, the `main` branch must require **2 approving reviews** before a PR can be merged. This maps to the two team reviewers (`superteam-spec-reviewer` and `superteam-code-reviewer`) each calling `gh pr review --approve`.
+
+Run this **once** after forking or setting up the repo:
+
+```bash
+gh api -X PUT repos/:owner/:repo/branches/main/protection --input - <<EOF
+{
+  "required_status_checks": {"strict": true, "contexts": ["lint", "tests"]},
+  "enforce_admins": false,
+  "required_pull_request_reviews": {"required_approving_review_count": 2},
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+EOF
+```
+
+Replace `:owner/:repo` with your values (e.g. `AhmedElBanna80/superteam`).
+
+**Why 2?** The `required_approving_review_count: 2` maps to the superteam's spec-reviewer and code-reviewer. Both must post `gh pr review --approve` before GitHub allows auto-merge to fire. The planner enables auto-merge (`gh pr merge --auto --merge`) only after both tasks complete with `APPROVED` verdicts — ensuring branch protection and team workflow are in sync.
+
 ## History rewrites & branch cleanup
 
 ### The problem

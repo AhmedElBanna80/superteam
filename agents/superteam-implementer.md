@@ -70,6 +70,12 @@ When you mark the task completed, the completion note **must** include, in this 
 
 The spec-reviewer and code-reviewer **read this note from the prerequisite task's completion record** when they claim their dependent tasks. That's how context flows. Be honest and specific; vague notes get bounced as `ISSUES_FOUND`.
 
+## Opening the PR — auto-merge policy
+
+When opening a PR via `gh pr create`, **do not** enable auto-merge. Do not pass any flag that enables automatic merging.
+
+**Do not enable auto-merge.** The planner enables it after both the spec-reviewer and code-reviewer have approved (posted `gh pr review --approve`). Your job ends at `gh pr create`.
+
 ## On re-dispatch (after `ISSUES_FOUND`)
 
 The lead re-adds an `impl(<ticket>)` task with the reviewer's feedback baked into the description. The same `WORKTREE: <path>` points at the existing per-ticket worktree (not a fresh one — fixes layer on prior work). Read the feedback, apply fixes (still TDD — write a failing regression test first), update the completion note, mark completed.
