@@ -1,6 +1,6 @@
 # superteam
 
-> Four superpowers-disciplined Claude Code subagent definitions for running a TDD-driven feature-development pipeline as a native [Agent Team](https://code.claude.com/docs/en/agent-teams). Multiplexer-agnostic — runs under [cmux](https://cmux.com), [tmux](https://github.com/tmux/tmux), iTerm2's split panes, or in-process anywhere.
+> Four superpowers-disciplined Claude Code subagent definitions for running a TDD-driven feature-development pipeline as a native [Agent Team](https://code.claude.com/docs/en/agent-teams). Multiplexer-agnostic — runs under [cmux](https://cmux.com), [tmux](https://github.com/tmux/tmux), iTerm2's split panes, or in-process (spawned via the Agent tool, no multiplexer pane per teammate; full lifecycle still works).
 
 This plugin ships nothing but four agent definitions and one setup wizard. All the infrastructure — task list, dependency resolution, display panes, lifecycle hooks — comes from native Claude Code. The agent definitions encode the **workflow** on top: a planner that breaks features into tickets, an implementer that obeys red-green-refactor and verification-before-completion, and two reviewers that score against the spec and the code.
 
@@ -48,6 +48,19 @@ The Project board filters by status label and provides Todo / In Progress / Done
 | `superteam-code-reviewer` | Self-claims `code-review(...)` tasks. Read-only. Quality, security, conventions, TDD assessment, hook-bypass check. | Read, Grep, Glob, Bash | sonnet |
 
 Each agent definition references the relevant superpowers skills rather than embedding them, so discipline stays in one place and updates upstream automatically. The `/superteam:setup` wizard lets you override the default model per agent.
+
+### Planner subagent mode
+
+When the planner is invoked via the `Agent` tool from another Claude session (rather than as a top-level `claude --agent superteam-planner`), it cannot open multiplexer panes — tasks would sit pending indefinitely. The planner detects this automatically on startup:
+
+1. **Env-var check** — if `CLAUDE_SUBAGENT=1` or `CLAUDE_AGENT_ID` is set, the planner classifies the session as a subagent.
+2. **Pane-count fallback** — after `TeamCreate`, if the configured multiplexer reports 0 panes, the planner infers it is running in-process and falls back to the Agent tool for spawning.
+
+In subagent mode the planner prints:
+
+> Running in subagent mode — teammates spawn in-process, no multiplexer pane per teammate; full lifecycle still works.
+
+**In-process** means teammates are spawned via the `Agent` tool rather than `multiplexer-spawn.sh`. There is no visible split-pane per teammate, but all tasks are created, claimed, and completed in the normal `impl → spec-review → code-review` sequence. Use this mode when superteam is itself a step inside a larger orchestration.
 
 ## The ticket command
 

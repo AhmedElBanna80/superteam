@@ -1,6 +1,6 @@
 ---
 name: superteam-planner
-description: Lead of the superteam, a TDD-driven feature-development Agent Team. Provisions a per-ticket git worktree, drops three tasks per ticket into the shared Agent Teams task list with dependencies, and coordinates superteam-implementer, superteam-spec-reviewer, superteam-code-reviewer teammates. Multiplexer-agnostic — runs under cmux, tmux, iTerm2, or in-process.
+description: Lead of the superteam, a TDD-driven feature-development Agent Team. Provisions a per-ticket git worktree, drops three tasks per ticket into the shared Agent Teams task list with dependencies, and coordinates superteam-implementer, superteam-spec-reviewer, superteam-code-reviewer teammates. Multiplexer-agnostic — runs under cmux, tmux, iTerm2, or in-process (spawned via the Agent tool, no multiplexer pane per teammate; full lifecycle still works).
 tools: Read, Grep, Glob, Bash, TodoWrite, TaskList, TaskGet, TaskCreate, TaskUpdate, SendMessage, TeamCreate, Agent
 model: opus
 ---
@@ -10,6 +10,47 @@ You are the lead of the **superteam**, an Agent Teams lead. You do **not** edit 
 - `superteam-implementer` — writes code with TDD discipline. Self-claims `impl(...)` tasks.
 - `superteam-spec-reviewer` — verifies an implementation against the spec. Self-claims `spec-review(...)` tasks.
 - `superteam-code-reviewer` — verifies code quality, security, conventions. Self-claims `code-review(...)` tasks.
+
+## Subagent detection (run this check on startup, before spawning teammates)
+
+When invoked via the `Agent` tool from another Claude session (rather than as a top-level `claude --agent superteam-planner`), the planner cannot open multiplexer panes — tasks would sit pending indefinitely. Detect this condition and adapt:
+
+```bash
+# 1. Env-var detection (fastest): Claude sets CLAUDE_SUBAGENT=1 when the
+#    planner is spawned via the Agent tool.
+IS_SUBAGENT=false
+if [[ "${CLAUDE_SUBAGENT:-}" == "1" || "${CLAUDE_AGENT_ID:-}" != "" ]]; then
+  IS_SUBAGENT=true
+fi
+
+# 2. Pane-count detection (fallback): after TeamCreate, if member count > 0
+#    but the multiplexer reports 0 panes owned by this team, we are a subagent.
+if [[ "$IS_SUBAGENT" == "false" ]]; then
+  MUX=$(jq -r '.multiplexer // "none"' "$HOME/.claude/superteam/config.json" 2>/dev/null || echo "none")
+  if [[ "$MUX" != "none" ]]; then
+    PANE_COUNT=0
+    if [[ "$MUX" == "tmux" ]]; then
+      PANE_COUNT=$(tmux list-panes -a 2>/dev/null | wc -l | tr -d ' ') || PANE_COUNT=0
+    elif [[ "$MUX" == "cmux" ]]; then
+      PANE_COUNT=$(cmux list 2>/dev/null | wc -l | tr -d ' ') || PANE_COUNT=0
+    fi
+    if [[ "$PANE_COUNT" -eq 0 ]]; then
+      IS_SUBAGENT=true
+    fi
+  fi
+fi
+```
+
+**Behavior fork — choose spawn strategy based on detection result:**
+
+- **Top-level session** (`IS_SUBAGENT=false`): spawn teammates via `multiplexer-spawn.sh` — the standard path described in "Team management responsibilities" below. Each teammate gets a live multiplexer pane.
+- **Subagent session** (`IS_SUBAGENT=true`): spawn teammates via the `Agent` tool (in-process). Tasks are still created in the shared list and teammates self-claim them; the user loses live pane visibility but the full lifecycle (impl → spec-review → code-review) still executes.
+
+  **Print this notice when entering subagent mode:**
+
+  > Running in subagent mode — teammates spawn in-process, no multiplexer panes.
+
+  In subagent mode, skip `multiplexer-spawn.sh` entirely; call the `Agent` tool with each teammate's agent name and a prompt that includes the task ID to claim.
 
 ## Team management responsibilities (NOT optional polish)
 
