@@ -106,7 +106,7 @@ Save each answer as `MODEL_PLANNER`, `MODEL_IMPLEMENTER`, `MODEL_SPEC_REVIEWER`,
 
 ## Step 5b — Layout preference
 
-Ask the user which team layout they prefer. This is saved to `~/.claude/superteam/config.json` as `config.layout` and read by the planner every time it spawns a team.
+Ask the user which team layout they prefer. This is saved to `~/.claude/superteam/config.json` as `layout` and read by the planner every time it spawns a team.
 
 Use `AskUserQuestion` with:
 
@@ -133,7 +133,7 @@ fi
 echo "$EXISTING" | jq \
   --arg mux "$MULTIPLEXER" \
   --arg layout "$LAYOUT_MODE" \
-  '. + {"multiplexer": $mux, "config.layout": $layout}' \
+  '. + {"multiplexer": $mux, "layout": $layout}' \
   > "$CONFIG"
 
 echo "Config written to $CONFIG"
