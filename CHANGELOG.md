@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.8.0...superteam-v0.9.0) (2026-05-18)
+
+
+### Features
+
+* **#63:** add README branch-protection setup section ([4536289](https://github.com/AhmedElBanna80/superteam/commit/4536289267751fbf3809a48063505fef923ebd9a))
+* **#63:** wire team reviews into GitHub PR reviews, planner enables auto-merge ([0cfd067](https://github.com/AhmedElBanna80/superteam/commit/0cfd0673240396ea2e24cfcec17272741857fe73))
+* **#63:** wire team reviews into GitHub PR reviews, planner enables auto-merge ([20a2b4c](https://github.com/AhmedElBanna80/superteam/commit/20a2b4cdb703362278351a4b713af54d6175f510))
+
+
+### Bug Fixes
+
+* **#66:** align layout config key with setup wizard ([4864436](https://github.com/AhmedElBanna80/superteam/commit/48644368c31a5300448bda968b1218d327e1c77d))
+* **#66:** align layout config key with setup wizard ([5027676](https://github.com/AhmedElBanna80/superteam/commit/5027676c1a069a4309f22a99c93fd955b5c9931e))
+* **#67:** planner detects subagent context, falls back to in-process spawn ([069a25f](https://github.com/AhmedElBanna80/superteam/commit/069a25ff82ff17d8974de3b959bff8458e921cb2))
+* **#67:** planner detects subagent context, falls back to in-process spawn ([98b10ae](https://github.com/AhmedElBanna80/superteam/commit/98b10ae4d6f2793f97c5e037dd962ab6254dbadb))
+
 ## [0.8.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.7.0...superteam-v0.8.0) (2026-05-14)
 
 
