@@ -65,6 +65,12 @@ check "$PLANNER" "both"
 # Must mention spec-review AND code-review (or reviewers) in this context
 check "$PLANNER" "spec-review"
 
+# ── 5. README must document the one-time branch-protection setup ──────────
+echo ""
+echo "=== README: branch protection setup documentation ==="
+README="$(cd "$(dirname "$0")/.." && pwd)/README.md"
+check "$README" "required_approving_review_count"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ "$FAIL" -gt 0 ]; then
