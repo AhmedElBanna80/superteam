@@ -110,15 +110,18 @@ assert_equals "no env vars → none" "none" "$result"
 result=$(CMUX_WORKSPACE_ID="" TMUX="" TERM_PROGRAM="Apple_Terminal" detect_multiplexer)
 assert_equals "TERM_PROGRAM=Apple_Terminal → none" "none" "$result"
 
-# ── T5: get_spawn_commands — cmux backend ─────────────────────────────────────
+# ── T5: get_spawn_commands — cmux backend (native Agent tool) ─────────────────
 echo ""
-echo "▶ T5: get_spawn_commands emits cmux commands for cmux backend"
+echo "▶ T5: get_spawn_commands uses the native Agent tool for cmux backend"
 
 cmux_out=$(get_spawn_commands "cmux" "AUTH-1:impl" "/tmp/worktrees/AUTH-1" "/tmp/prompt.md")
 assert_contains "cmux commands reference agent name" "AUTH-1:impl" "$cmux_out"
 assert_contains "cmux commands reference cwd" "/tmp/worktrees/AUTH-1" "$cmux_out"
 assert_contains "cmux commands reference prompt file" "/tmp/prompt.md" "$cmux_out"
-assert_contains "cmux commands use cmux binary" "cmux" "$cmux_out"
+assert_contains "cmux spawns via the native Agent tool" "Agent" "$cmux_out"
+# Simplify-to-native: must NOT script undocumented cmux-native CLI.
+assert_not_contains "cmux does not call cmux new-surface" "new-surface" "$cmux_out"
+assert_not_contains "cmux does not call cmux move-surface" "move-surface" "$cmux_out"
 
 # ── T6: get_spawn_commands — tmux backend ─────────────────────────────────────
 echo ""

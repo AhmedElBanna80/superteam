@@ -65,9 +65,9 @@ get_teardown_commands "$MUX" | bash
 ### Per-multiplexer behaviour
 
 #### cmux
-- Calls `cmux list-pane-surfaces` to enumerate all surfaces.
-- Skips the **lead pane** (identified by `$CMUX_SURFACE_ID` set by the cmux runtime).
-- Calls `cmux close-surface <id>` for each teammate surface.
+- Uses the **tmux shim** cmux installs under `cmux claude-teams` — only documented verbs (`list-panes`, `kill-pane`), not undocumented cmux-native CLI.
+- Calls `tmux display-message -p '#{pane_id}'` to capture the **lead pane ID** (the current pane).
+- Calls `tmux list-panes -s` to enumerate session panes, then `tmux kill-pane -t <id>` for each teammate (lead skipped).
 - Prints a summary: `"Teardown complete: N teammate pane(s) closed, lead pane skipped."`
 
 #### tmux
