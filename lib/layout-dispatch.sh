@@ -115,19 +115,16 @@ get_layout_commands() {
 
       case "$mux" in
         cmux)
-          echo "# by-worktree layout via cmux"
+          # Under `cmux claude-teams`, cmux groups teammate splits natively and
+          # the tmux shim exposes no pane-move/join verb we can script. So
+          # by-worktree grouping is a no-op here — cmux already handles it.
+          echo "# by-worktree layout via cmux — handled natively, no commands emitted"
+          echo "echo 'cmux groups teammates natively; no layout commands needed'"
           while IFS= read -r group_line; do
             [[ -z "$group_line" ]] && continue
-            local ticket agents_str
+            local ticket
             ticket=$(echo "$group_line" | cut -d: -f1)
-            agents_str=$(echo "$group_line" | cut -d: -f2- | xargs)
-            echo "# Group for $ticket"
-            # Create a new cmux split for the ticket group
-            echo "cmux new-split horizontal --name '${ticket}-group'"
-            # Move each agent's surface into the group
-            for agent in $agents_str; do
-              echo "cmux move-surface --surface '${agent}' --pane '${ticket}-group'"
-            done
+            echo "# (native) $ticket group rendered by cmux"
           done <<< "$groups"
           ;;
 
@@ -212,13 +209,8 @@ _layout_dispatch_by_worktree() {
 
     case "$mux" in
       cmux)
-        # Each argument is a separate word — no shell re-parsing of values.
-        cmux new-split horizontal --name "${ticket}-group" 2>/dev/null || \
-          echo "# (cmux new-split skipped — group may already exist)"
-        for agent in $agents_str; do
-          cmux move-surface --surface "${agent}" --pane "${ticket}-group" 2>/dev/null || \
-            echo "# (cmux move-surface skipped for ${agent})"
-        done
+        # Native: cmux already groups teammate splits. Nothing to script.
+        echo "# (native) $ticket — cmux renders this group automatically"
         ;;
       tmux)
         local anchor_pane_id=""
@@ -323,7 +315,8 @@ _layout_main() {
       # Try to discover from live multiplexer
       case "$mux" in
         cmux)
-          pane_titles=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+          # Shim-supported: list-panes (translated to cmux pane enumeration).
+          pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
           ;;
         tmux)
           pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
@@ -349,7 +342,8 @@ _layout_main() {
     local pane_titles=""
     case "$mux" in
       cmux)
-        pane_titles=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+        # Shim-supported: list-panes (translated to cmux pane enumeration).
+        pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
         ;;
       tmux)
         pane_titles=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
