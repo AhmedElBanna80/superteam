@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.9.0...superteam-v0.10.0) (2026-05-27)
+
+
+### Features
+
+* **#42:** add event-log.sh and /superteam:metrics command ([d6ce9fe](https://github.com/AhmedElBanna80/superteam/commit/d6ce9fe027b639e8b181e9493ecad463639a5eb9))
+* **#42:** event log + /superteam:metrics command ([f63fe31](https://github.com/AhmedElBanna80/superteam/commit/f63fe31b03d4288315e8f45c1a92afd720e6265e))
+
 ## [0.9.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.8.0...superteam-v0.9.0) (2026-05-18)
 
 
