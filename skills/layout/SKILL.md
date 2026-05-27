@@ -49,7 +49,7 @@ The `by-worktree` mode groups panes by the ticket prefix — everything before t
 
 The layout skill discovers pane titles by querying the multiplexer:
 
-- **cmux:** `cmux list-pane-surfaces --format '{{.Title}}'`
+- **cmux:** `tmux list-panes -a -F '#{pane_title}'` (cmux exposes a tmux shim; use the supported `list-panes` verb)
 - **tmux:** `tmux list-panes -a -F '#{pane_title}'`
 - **iTerm2:** `osascript -e 'tell application "iTerm2" to tell current window to tell each tab to tell each session to name'`
 
@@ -94,7 +94,8 @@ Collect current pane titles from the multiplexer. Each line should be in the for
 ```bash
 case "$MUX" in
   cmux)
-    PANE_TITLES=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+    # cmux exposes a tmux shim; list-panes is the supported way to read titles.
+    PANE_TITLES=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
     ;;
   tmux)
     PANE_TITLES=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
@@ -148,24 +149,24 @@ All teammates working on the same ticket — `impl(TICKET-N)`, `spec-review(TICK
 
 Use case: multiple tickets in flight — watch a ticket's full pipeline at once.
 
+> **cmux note:** under `cmux claude-teams`, cmux groups teammate splits **natively** (and the tmux shim exposes no pane-move/join verb to script). `by-worktree` is therefore a **no-op on cmux** — it applies only to tmux and iTerm2.
+
 ---
 
 ## Per-multiplexer dispatch
 
 | Multiplexer | Group/split primitive | Move primitive |
 |---|---|---|
-| **cmux** | `cmux new-split <direction> --name '<ticket>-group'` | `cmux move-surface --surface '<agent>' --pane '<ticket>-group'` |
+| **cmux** | _native_ — cmux groups teammate splits automatically; nothing to script | _native_ |
 | **tmux** | `tmux split-window` (new window per ticket group) | `tmux join-pane -s <src-pane-id> -t <dst-pane-id>` |
 | **iTerm2** | `split horizontally with default profile` via AppleScript | Move tab between split groups via `osascript` / iTerm2 Python API |
 
-### cmux example
+### cmux — no action needed
 
-```bash
-# Group TICKET-1 agents into one split (pane titles follow <ticket>:<role> convention)
-cmux new-split horizontal --name 'TICKET-1-group'
-cmux move-surface --surface 'TICKET-1:impl'   --pane 'TICKET-1-group'
-cmux move-surface --surface 'TICKET-1:spec'   --pane 'TICKET-1-group'
-cmux move-surface --surface 'TICKET-1:review' --pane 'TICKET-1-group'
+cmux renders each teammate (spawned via the native Agent tool) as a split and groups them automatically. The skill emits no commands for cmux:
+
+```
+# (native) TICKET-1 — cmux renders this group automatically
 ```
 
 ### tmux example

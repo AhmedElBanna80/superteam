@@ -72,7 +72,8 @@ fi
 ```bash
 case "$MUX" in
   cmux)
-    PANE_TITLES=$(cmux list-pane-surfaces --format '{{.Title}}' 2>/dev/null || echo "")
+    # cmux exposes a tmux shim; list-panes is the supported way to read titles.
+    PANE_TITLES=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
     ;;
   tmux)
     PANE_TITLES=$(tmux list-panes -a -F '#{pane_title}' 2>/dev/null || echo "")
@@ -104,7 +105,7 @@ layout_dispatch "$MODE" "$MUX" "$PANE_TITLES"
 | Mode | Description |
 |---|---|
 | `flat` | One tab/pane per teammate (no structural changes). Default. |
-| `by-worktree` | Group impl + spec-reviewer + code-reviewer of the same ticket into one split/pane per ticket. |
+| `by-worktree` | Group impl + spec-reviewer + code-reviewer of the same ticket into one split/pane per ticket. **Under cmux this is a no-op** — cmux groups teammate splits natively. Applies to tmux/iTerm2 only. |
 
 ---
 
@@ -125,21 +126,22 @@ layout_dispatch "$MODE" "$MUX" "$PANE_TITLES"
 /superteam:layout by-worktree
 ```
 
-Output (cmux, 2 tickets in flight):
+Output (cmux, 2 tickets in flight) — cmux groups natively, so this is a no-op:
 
 ```
 === superteam:layout by-worktree (cmux) ===
-# Group for TICKET-1
-cmux new-split horizontal --name 'TICKET-1-group'
-cmux move-surface --surface 'impl-0' --pane 'TICKET-1-group'
-cmux move-surface --surface 'spec-1' --pane 'TICKET-1-group'
-cmux move-surface --surface 'code-2' --pane 'TICKET-1-group'
-# Group for TICKET-2
-cmux new-split horizontal --name 'TICKET-2-group'
-cmux move-surface --surface 'impl-3' --pane 'TICKET-2-group'
-cmux move-surface --surface 'spec-4' --pane 'TICKET-2-group'
+# (native) TICKET-1 — cmux renders this group automatically
+# (native) TICKET-2 — cmux renders this group automatically
+Layout applied: by-worktree
+```
 
-Executing layout commands...
+Output (tmux, 2 tickets in flight) — panes joined per ticket:
+
+```
+=== superteam:layout by-worktree (tmux) ===
+# TICKET-1:impl is anchor pane (%3) for TICKET-1
+tmux join-pane -s %4 -t %3   # TICKET-1:spec
+tmux join-pane -s %5 -t %3   # TICKET-1:review
 Layout applied: by-worktree
 ```
 
