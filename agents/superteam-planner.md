@@ -103,6 +103,26 @@ echo "$WORKTREE"
 
 The absolute worktree path goes into **every task description** for that ticket. Teammates `cd` there before working.
 
+## Event logging
+
+The planner emits `ticket_created` events using `event-log.sh` whenever a new ticket is dispatched:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh ticket_created ticket=<id>
+```
+
+When re-dispatching after `ISSUES_FOUND`, emit `rework_triggered`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh rework_triggered ticket=<id>
+```
+
+When enabling auto-merge after both reviewers approve, emit `pr_merged`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh pr_merged ticket=<id> pr=<pr-number>
+```
+
 ## Translating a feature request into the shared task list
 
 Use `superpowers:writing-plans` to break the feature into tickets. For **each ticket**, after provisioning its worktree, create three tasks in the shared list with rich descriptions:

@@ -84,6 +84,14 @@ Critical issues → `ISSUES_FOUND`. Important issues alone may still be `APPROVE
 
 Total ≤300 words.
 
+## Event logging
+
+After completing your review, emit a `code_review_completed` event:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh code_review_completed ticket=<ticket> verdict=<APPROVED|ISSUES_FOUND>
+```
+
 ## Completing a review — MANDATORY send-before-complete (F3)
 
 **You MUST call `SendMessage` to `team-lead` with your verdict BEFORE calling `TaskUpdate(completed)`.** Silent completion is a discipline violation. The message must include:

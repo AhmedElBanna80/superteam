@@ -74,6 +74,14 @@ You may re-run the implementer's verification commands (`npm test`, `npm run lin
 
 Total ≤200 words. The code-reviewer reads this note when they claim `code-review(<ticket>)`.
 
+## Event logging
+
+After completing your review, emit a `spec_review_completed` event:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh spec_review_completed ticket=<ticket> verdict=<APPROVED|ISSUES_FOUND>
+```
+
 ## Completing a review — MANDATORY send-before-complete (F3)
 
 **You MUST call `SendMessage` to `team-lead` with your verdict BEFORE calling `TaskUpdate(completed)`.** Silent completion is a discipline violation. The message must include:
