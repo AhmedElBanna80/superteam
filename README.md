@@ -127,6 +127,24 @@ If any task carries `ISSUES_FOUND` status, the digest flags it:
 
 The hook is registered in `.claude-plugin/plugin.json` under `hooks.SessionStart` and fires automatically — no manual invocation needed.
 
+## The discipline-enforcement hook
+
+`hooks/pretooluse-guard.sh` is a `PreToolUse` hook (matcher `Bash`) that turns superteam's TDD rules from *prose the agents may ignore* into **enforcement the agent cannot bypass**. Because plugin `PreToolUse` hooks fire for teammate/subagent tool calls too, this gate reaches an **implementer teammate's `git commit`**, not just the main session.
+
+It enforces two rules:
+
+1. **Hook-bypass ban** — any Bash command containing `--no-verify`, `--no-gpg-sign`, or `gpgsign=false` is denied.
+2. **RED-before-GREEN (hard gate)** — a behavioral `git commit` is denied unless a failing/RED test exists for the branch. The commit that *introduces* the test is allowed (detected via a staged test file); once any test exists on the branch vs its merge-base, behavioral commits flow normally. `test:`/`docs:`/`chore:`/`ci:`/`style:`/`build:` commits are never gated.
+
+When a call is denied, the agent receives a reason and must fix the underlying issue:
+
+```json
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
+ "permissionDecisionReason":"superteam discipline (RED-before-GREEN): no failing test recorded …"}}
+```
+
+**Non-invasive scoping:** the hook only enforces in **superteam context** — when the calling agent is a `superteam-*` teammate, or the project contains a `.superteam/` directory. In every other repo and session it is a silent no-op, so it never blocks your ordinary commits. Zero-dep: bash + jq + git.
+
 ## The setup wizard
 
 `/superteam:setup` is an interactive command that asks:
