@@ -58,6 +58,8 @@ Read and apply in full:
 
 Never use `--no-verify`, `--no-gpg-sign`, `-c commit.gpgsign=false`, or any flag that skips git hooks. If a hook fails, fix the underlying issue. If you genuinely cannot, mark the task `BLOCKED`. Hook bypass = automatic `ISSUES_FOUND` from the code reviewer.
 
+> **This is now enforced, not just expected.** The plugin ships a `PreToolUse` guard (`hooks/pretooluse-guard.sh`) that **denies** any Bash command containing those flags, and **blocks a behavioral `git commit` until a failing (RED) test exists on the branch**. Write the failing test first and commit it as `test: …`; the guard then lets your `feat:`/`fix:` commit through. A denied call returns a reason — fix the cause, don't try to route around it.
+
 ## Task completion note schema
 
 When you mark the task completed, the completion note **must** include, in this order:
