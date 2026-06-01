@@ -80,17 +80,26 @@ get_spawn_commands() {
 
     cmux)
       cat <<CMUX_SCRIPT
-# multiplexer-spawn — cmux backend
-# Spawns teammate ${q_name} in a new cmux surface.
-# The surface is titled ${q_name} so by-worktree layout can identify it.
-
-cmux new-surface \\
-  --name ${q_name} \\
-  --cwd ${q_cwd} \\
-  --cmd "claude --dangerously-skip-permissions --print \$(cat ${q_prompt})"
-
-# Set pane title via OSC escape (F14/F8 requirement)
-cmux exec-surface ${q_name} -- bash -c "printf '\\\\033]0;${name}\\\\007'"
+# multiplexer-spawn — cmux backend (native Agent tool)
+# Under \`cmux claude-teams\`, agent teams work out of the box: spawning a
+# teammate with the native Agent tool makes cmux render it as a split, with
+# sidebar metadata + notifications. Do NOT script the undocumented cmux-native
+# surface CLI — those commands are unsupported and fight the shim.
+#
+# Spawn teammate "${name}" via the Agent tool:
+#
+#   Agent(
+#     name       = ${q_name},
+#     cwd        = ${q_cwd},
+#     prompt     = \$(cat ${q_prompt})
+#   )
+#
+# cmux splits the new teammate automatically. Set the pane title from inside
+# the teammate via the OSC escape it already runs on claim:
+#   printf '\\033]0;${name}\\007'
+echo "cmux: spawn ${q_name} via the Agent tool — cmux renders it as a native split"
+echo "  cwd         : ${cwd}"
+echo "  prompt_file : ${prompt_file}"
 CMUX_SCRIPT
       ;;
 
@@ -190,11 +199,12 @@ spawn_agent_in_tab() {
 
   case "$mux" in
     cmux)
-      cmux new-surface \
-        --name "$name" \
-        --cwd "$cwd" \
-        --cmd "claude --dangerously-skip-permissions --print \$(cat $q_prompt)"
-      cmux exec-surface "$name" -- bash -c "printf '\\033]0;${name}\\007'"
+      # Native: cmux renders Agent-tool teammates as splits. No CLI scripting.
+      echo "cmux — spawn '$name' via the Agent tool (rendered as a native split)"
+      echo "  cwd         : $cwd"
+      echo "  prompt_file : $prompt_file"
+      echo ""
+      echo "Use: Agent(name='$name', prompt=\$(cat $q_prompt), cwd='$cwd')"
       ;;
 
     tmux)

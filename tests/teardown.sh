@@ -104,8 +104,10 @@ echo ""
 echo "▶ T3: get_teardown_commands returns correct dispatch commands"
 
 cmux_out=$(get_teardown_commands "cmux")
-assert_contains "cmux → uses cmux close-surface" "cmux close-surface" "$cmux_out"
-assert_contains "cmux → lists surfaces first" "cmux list-pane-surfaces" "$cmux_out"
+# Simplify-to-native: cmux uses the supported tmux shim verbs, not cmux-native CLI.
+assert_contains "cmux → uses tmux kill-pane (shim)" "tmux kill-pane" "$cmux_out"
+assert_contains "cmux → lists panes via shim" "tmux list-panes" "$cmux_out"
+assert_not_contains "cmux → no undocumented close-surface" "close-surface" "$cmux_out"
 
 tmux_out=$(get_teardown_commands "tmux")
 assert_contains "tmux → uses tmux kill-pane" "tmux kill-pane" "$tmux_out"
@@ -129,7 +131,7 @@ echo ""
 echo "▶ T5: teardown_dispatch selects correct path end-to-end"
 
 cmux_dispatch=$(SUPERTEAM_CONFIG="$FIXTURES/config-cmux.json" teardown_dispatch)
-assert_contains "e2e cmux dispatch contains close-surface" "cmux close-surface" "$cmux_dispatch"
+assert_contains "e2e cmux dispatch uses tmux kill-pane (shim)" "tmux kill-pane" "$cmux_dispatch"
 
 tmux_dispatch=$(SUPERTEAM_CONFIG="$FIXTURES/config-tmux.json" teardown_dispatch)
 assert_contains "e2e tmux dispatch contains kill-pane" "tmux kill-pane" "$tmux_dispatch"

@@ -223,7 +223,7 @@ The `/superteam:setup` wizard configures this for you, but if you skip the wizar
 
 | Setup | Launch | What you see |
 |---|---|---|
-| **cmux** (recommended) | `cmux claude-teams --dangerously-skip-permissions` | Each teammate appears as a native cmux split with sidebar metadata + notifications. Mechanism: cmux ships a tmux-compatible shim at `~/.cmuxterm/claude-teams-bin/tmux` that translates Claude Code's tmux commands into cmux socket API calls. Fully transparent — see [cmux's integration docs](https://cmux.com/docs/agent-integrations/claude-code-teams). |
+| **cmux** (recommended) | `cmux claude-teams --dangerously-skip-permissions` | Each teammate appears as a native cmux split with sidebar metadata + notifications. Mechanism: cmux ships a tmux-compatible shim at `~/.cmuxterm/claude-teams-bin/tmux` that translates Claude Code's tmux commands into cmux socket API calls. Fully transparent — see [cmux's integration docs](https://cmux.com/docs/agent-integrations/claude-code-teams). **The plugin spawns and groups teammates via the native Agent tool — it does not script cmux-native CLI, so `/superteam:layout by-worktree` is a no-op under cmux (grouping is automatic).** |
 | **tmux** | `tmux new && claude --agent superteam-planner` | Each teammate gets a tmux pane. Native Agent Teams support. |
 | **iTerm2** | `claude --agent superteam-planner` inside iTerm2 | Each teammate gets an iTerm2 pane. Native Agent Teams support. |
 | **In-process** (anywhere else) | `claude --agent superteam-planner` | Teammates run inside the lead's terminal. Cycle with `Shift+Down`. Less visual; same workflow. Works in VS Code's terminal, Windows Terminal, Ghostty without cmux, etc. |

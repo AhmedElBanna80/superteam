@@ -61,37 +61,30 @@ get_teardown_commands() {
 
     cmux)
       cat <<'CMUX_SCRIPT'
-# /superteam:teardown — cmux backend
-# List all pane surfaces, close every teammate surface (skip the lead pane).
-# The lead pane is identified as the CURRENT cmux pane (the one running Claude
-# Code as the session lead).  cmux list-pane-surfaces prints one surface ID
-# per line; the current pane's surface ID is stored in $CMUX_SURFACE_ID by
-# the cmux runtime.
+# /superteam:teardown — cmux backend (via the tmux shim)
+# Under `cmux claude-teams` cmux exposes a tmux shim that supports `list-panes`
+# and `kill-pane` (translated to cmux pane enumeration / surface close). We use
+# those supported verbs rather than undocumented cmux-native CLI.
+# The lead pane is the CURRENT pane (the one running this command) and is skipped.
 
-LEAD_SURFACE="${CMUX_SURFACE_ID:-}"
-
-surfaces=$(cmux list-pane-surfaces 2>/dev/null) || {
-  echo "ERROR: cmux list-pane-surfaces failed. Is cmux running?" >&2
+CURRENT_PANE=$(tmux display-message -p '#{pane_id}' 2>/dev/null) || {
+  echo "ERROR: cmux tmux shim not available (no current pane). Is cmux running?" >&2
   exit 1
 }
+CURRENT_SESSION=$(tmux display-message -p '#{session_id}' 2>/dev/null)
+
+# Collect all pane IDs in this session, excluding the lead pane.
+panes=$(tmux list-panes -s -F '#{pane_id}' -t "$CURRENT_SESSION" 2>/dev/null | \
+        grep -v "^${CURRENT_PANE}$") || true
 
 closed=0
-skipped_lead=0
 
-while IFS= read -r surface; do
-  [[ -z "$surface" ]] && continue
-
-  # Skip the lead pane
-  if [[ -n "$LEAD_SURFACE" && "$surface" == "$LEAD_SURFACE" ]]; then
-    skipped_lead=1
-    echo "  [skip] lead pane: $surface"
-    continue
-  fi
-
-  echo "  [close] cmux close-surface $surface"
-  cmux close-surface "$surface" 2>/dev/null && ((closed++)) || \
-    echo "  [warn] failed to close surface: $surface" >&2
-done <<< "$surfaces"
+while IFS= read -r pane; do
+  [[ -z "$pane" ]] && continue
+  echo "  [close] tmux kill-pane -t $pane  (skip lead: $CURRENT_PANE)"
+  tmux kill-pane -t "$pane" 2>/dev/null && ((closed++)) || \
+    echo "  [warn] failed to kill pane: $pane" >&2
+done <<< "$panes"
 
 echo "Teardown complete: $closed teammate pane(s) closed, lead pane skipped."
 CMUX_SCRIPT

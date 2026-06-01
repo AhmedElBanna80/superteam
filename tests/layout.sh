@@ -153,7 +153,13 @@ echo "--- 6. get_layout_commands (by-worktree mode) ---"
 _TMP_BWT=/tmp/superteam_test_bwt_$$
 
 get_layout_commands "by-worktree" "cmux" "$SAMPLE_PANES" > "$_TMP_BWT"
-if grep -qF "cmux" "$_TMP_BWT"; then pass "by-worktree/cmux emits cmux commands"; else fail "by-worktree/cmux emits cmux commands"; fi
+if grep -qF "cmux" "$_TMP_BWT"; then pass "by-worktree/cmux references cmux"; else fail "by-worktree/cmux references cmux"; fi
+# Simplify-to-native: cmux groups natively — must NOT emit cmux-native CLI.
+if grep -qE "new-split|move-surface" "$_TMP_BWT"; then
+  fail "by-worktree/cmux emits no cmux-native CLI (native grouping) — output: $(cat "$_TMP_BWT")"
+else
+  pass "by-worktree/cmux emits no cmux-native CLI (native grouping)"
+fi
 rm -f "$_TMP_BWT"
 
 get_layout_commands "by-worktree" "tmux" "$SAMPLE_PANES" > "$_TMP_BWT"

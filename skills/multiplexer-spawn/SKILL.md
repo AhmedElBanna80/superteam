@@ -32,16 +32,24 @@ Implicit triggers (planner-owned — NO opt-out):
 
 ## Per-multiplexer cheat-sheet
 
-### cmux
+### cmux — native (no CLI scripting)
+
+Under `cmux claude-teams`, agent teams work out of the box: spawning a teammate
+with the **native Agent tool** makes cmux render it as a split (with sidebar
+metadata + notifications). Do **not** script the undocumented cmux-native surface
+CLI — it is unsupported and fights the shim.
+
+```text
+# The planner spawns the teammate via the Agent tool:
+Agent(name="AUTH-1:impl", cwd="/path/to/worktree", prompt=$(cat /path/to/prompt.md))
+# cmux splits it automatically. The teammate sets its own pane title on claim:
+#   printf '\033]0;AUTH-1:impl\007'
+```
+
+The `spawn` helper still prints this guidance for cmux:
 
 ```bash
-# Spawn a new surface named AUTH-1:impl in /path/to/worktree
 bash "${CLAUDE_PLUGIN_ROOT}/lib/multiplexer-spawn.sh" spawn "AUTH-1:impl" "/path/to/worktree" "/path/to/prompt.md"
-
-# Equivalent manual sequence:
-cmux new-surface --name 'AUTH-1:impl' --cwd '/path/to/worktree' \
-  --cmd 'claude --dangerously-skip-permissions --print $(cat /path/to/prompt.md)'
-cmux exec-surface 'AUTH-1:impl' -- bash -c "printf '\033]0;AUTH-1:impl\007'"
 ```
 
 ### tmux

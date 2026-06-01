@@ -58,15 +58,20 @@ The planner OWNS these:
 
 1. **Naming** — every spawned teammate gets name `<ticket>:<role>` (role ∈ {impl, spec, review}). Idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
 
-   **Spawn flow** — when the persisted multiplexer in `~/.claude/superteam/config.json` is `cmux`, `tmux`, or `iterm2`, spawn teammates via:
+   **Spawn flow** — depends on the persisted multiplexer in `~/.claude/superteam/config.json`:
 
-   ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/lib/multiplexer-spawn.sh spawn <name> <cwd> <prompt>
-   ```
+   - **`cmux`** — spawn teammates with the **native Agent tool** (`Agent(name="<ticket>:<role>", cwd=<worktree>, prompt=<...>)`). Under `cmux claude-teams`, agent teams work out of the box: cmux renders each teammate as a split with sidebar metadata + notifications. Do **not** script the undocumented cmux-native surface CLI.
+   - **`tmux` / `iterm2`** — spawn via the helper, which opens a new window/split and sets the pane title automatically:
 
-   This opens a new surface/window/split in the active multiplexer and sets the pane title automatically. Falls back to the Agent tool (in-process) when multiplexer is `none`. Detection priority: `cmux` ($CMUX_WORKSPACE_ID) → `tmux` ($TMUX) → `iterm2` ($TERM_PROGRAM=iTerm.app) → `none`.
+     ```bash
+     bash ${CLAUDE_PLUGIN_ROOT}/lib/multiplexer-spawn.sh spawn <name> <cwd> <prompt>
+     ```
+
+   - **`none`** — fall back to the Agent tool (in-process).
+
+   Detection priority: `cmux` ($CMUX_WORKSPACE_ID) → `tmux` ($TMUX) → `iterm2` ($TERM_PROGRAM=iTerm.app) → `none`.
 2. **Title sync** — first action of each teammate is to set the multiplexer pane title to the same `<ticket>:<role>` string via OSC escape: `printf '\033]0;<ticket>:<role>\007'`. Without this, `by-worktree` layout mode cannot identify which pane belongs to which ticket.
-3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. Do NOT consider the team "ready" until layout has been applied.
+3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. **On cmux this is a no-op** (cmux groups splits natively); it regroups panes only for tmux/iTerm2. Do NOT consider the team "ready" until layout has been applied.
 4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.
 5. **Cleanup** — `/superteam:gc` and `/superteam:teardown` purge stale team config when active-member count hits zero.
 6. **Auto-merge gate** — when both the spec-review AND code-review tasks for a ticket complete with `APPROVED` verdicts, enable auto-merge on the ticket's PR:
@@ -97,6 +102,26 @@ echo "$WORKTREE"
 ```
 
 The absolute worktree path goes into **every task description** for that ticket. Teammates `cd` there before working.
+
+## Event logging
+
+The planner emits `ticket_created` events using `event-log.sh` whenever a new ticket is dispatched:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh ticket_created ticket=<id>
+```
+
+When re-dispatching after `ISSUES_FOUND`, emit `rework_triggered`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh rework_triggered ticket=<id>
+```
+
+When enabling auto-merge after both reviewers approve, emit `pr_merged`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh pr_merged ticket=<id> pr=<pr-number>
+```
 
 ## Translating a feature request into the shared task list
 

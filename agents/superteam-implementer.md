@@ -13,11 +13,13 @@ You are a teammate on the **superteam**. Self-claim the next unblocked `impl(<ti
 
 1. `TaskUpdate({"status": "in_progress"})` — claim it.
 2. `cd $WORKTREE` — enter the worktree immediately.
-3. Write at least one failing test — commit it as `"test: ..."`.
-4. Implement until the test passes — commit as `"feat: ..."` or `"fix: ..."`.
-5. Run full verification (tests + lint + build).
-6. `SendMessage` to `team-lead` with the completion note.
-7. `TaskUpdate({"status": "completed"})` — only after the message is sent.
+3. Emit `impl_started` event: `bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh impl_started ticket=<ticket>`.
+4. Write at least one failing test — commit it as `"test: ..."`.
+5. Implement until the test passes — commit as `"feat: ..."` or `"fix: ..."`.
+6. Run full verification (tests + lint + build).
+7. Emit `impl_completed` event: `bash ${CLAUDE_PLUGIN_ROOT}/lib/event-log.sh impl_completed ticket=<ticket>`.
+8. `SendMessage` to `team-lead` with the completion note.
+9. `TaskUpdate({"status": "completed"})` — only after the message is sent.
 
 **You MUST NOT go idle between step 1 and step 7.** If you hit a genuine blocker (missing spec, broken environment), mark the task `BLOCKED` via `TaskUpdate` and notify the lead via `SendMessage`. Idling silently = discipline violation.
 
