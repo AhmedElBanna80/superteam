@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.10.0...superteam-v0.11.0) (2026-06-01)
+
+
+### Features
+
+* enforce TDD discipline via native PreToolUse hook ([#78](https://github.com/AhmedElBanna80/superteam/issues/78)) ([40d0489](https://github.com/AhmedElBanna80/superteam/commit/40d0489455e9c6158c96b2d7183cffbd6f1f5efb))
+
 ## [0.10.0](https://github.com/AhmedElBanna80/superteam/compare/superteam-v0.9.0...superteam-v0.10.0) (2026-05-27)
 
 
