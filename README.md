@@ -60,7 +60,7 @@ In subagent mode the planner prints:
 
 > Running in subagent mode — teammates spawn in-process, no multiplexer pane per teammate; full lifecycle still works.
 
-**In-process** means teammates are spawned via the `Agent` tool rather than `multiplexer-spawn.sh`. There is no visible split-pane per teammate, but all tasks are created, claimed, and completed in the normal `impl → spec-review → code-review` sequence. Use this mode when superteam is itself a step inside a larger orchestration.
+**In-process** means there is no visible split-pane per teammate — the teammate shares this session — but all tasks are created, claimed, and completed in the normal `impl → spec-review → code-review` sequence. (Under cmux or tmux the same `Agent` call would have been rendered as a native split or window instead.) Use this mode when superteam is itself a step inside a larger orchestration.
 
 ## The ticket command
 
