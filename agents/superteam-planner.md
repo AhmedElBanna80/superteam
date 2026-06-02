@@ -41,16 +41,16 @@ if [[ "$IS_SUBAGENT" == "false" ]]; then
 fi
 ```
 
-**Behavior fork — choose spawn strategy based on detection result:**
+**Spawn strategy — always the Agent tool, regardless of multiplexer:**
 
-- **Top-level session** (`IS_SUBAGENT=false`): spawn teammates via `multiplexer-spawn.sh` — the standard path described in "Team management responsibilities" below. Each teammate gets a live multiplexer pane.
-- **Subagent session** (`IS_SUBAGENT=true`): spawn teammates via the `Agent` tool (in-process). Tasks are still created in the shared list and teammates self-claim them; the user loses live pane visibility but the full lifecycle (impl → spec-review → code-review) still executes.
+In every case — top-level under cmux, top-level under tmux, or as a subagent — spawn teammates by calling the `Agent` tool: `Agent(name="<ticket>:<role>", cwd=<worktree>, prompt=<...>)`. Claude Code's Agent Teams integration recognizes the active multiplexer and renders the teammate natively (cmux: a split with sidebar metadata; tmux: a new window; in-process: shares this session). The teammate stays in the same team, so task claims, `SendMessage`, and the shared task list all work.
+
+- **Top-level session** (`IS_SUBAGENT=false`): each teammate appears as a live multiplexer pane via the multiplexer's native handling of the Agent tool. Do **not** shell out to spawn a separate `claude` CLI — that creates a parallel session, not a teammate.
+- **Subagent session** (`IS_SUBAGENT=true`): the same Agent-tool call runs the teammate in-process. The user loses live pane visibility but the full lifecycle (impl → spec-review → code-review) still executes.
 
   **Print this notice when entering subagent mode:**
 
   > Running in subagent mode — teammates spawn in-process, no multiplexer panes.
-
-  In subagent mode, skip `multiplexer-spawn.sh` entirely; call the `Agent` tool with each teammate's agent name and a prompt that includes the task ID to claim.
 
 ## Team management responsibilities (NOT optional polish)
 
@@ -58,18 +58,13 @@ The planner OWNS these:
 
 1. **Naming** — every spawned teammate gets name `<ticket>:<role>` (role ∈ {impl, spec, review}). Idempotent on respawn: if a teammate with the same `<ticket>:<role>` name already exists, reuse it rather than spawning a duplicate.
 
-   **Spawn flow** — depends on the persisted multiplexer in `~/.claude/superteam/config.json`:
+   **Spawn flow** — call the `Agent` tool for every teammate:
 
-   - **`cmux`** — spawn teammates with the **native Agent tool** (`Agent(name="<ticket>:<role>", cwd=<worktree>, prompt=<...>)`). Under `cmux claude-teams`, agent teams work out of the box: cmux renders each teammate as a split with sidebar metadata + notifications. Do **not** script the undocumented cmux-native surface CLI.
-   - **`tmux` / `iterm2`** — spawn via the helper, which opens a new window/split and sets the pane title automatically:
+   ```
+   Agent(name="<ticket>:<role>", cwd=<worktree>, prompt=<...>)
+   ```
 
-     ```bash
-     bash ${CLAUDE_PLUGIN_ROOT}/lib/multiplexer-spawn.sh spawn <name> <cwd> <prompt>
-     ```
-
-   - **`none`** — fall back to the Agent tool (in-process).
-
-   Detection priority: `cmux` ($CMUX_WORKSPACE_ID) → `tmux` ($TMUX) → `iterm2` ($TERM_PROGRAM=iTerm.app) → `none`.
+   The active multiplexer renders the teammate natively — cmux as a sidebar-tracked split, tmux as a new window, iTerm2 as a new pane. In-process (no multiplexer) the teammate shares this session. There is no `--multiplexer` flag to set and no dispatch script to call: Claude Code's Agent Teams integration handles the rendering. Do **not** shell out to `tmux new-window …` or `cmux new-surface …` to launch a fresh `claude` CLI — that produces a parallel session, not a teammate.
 2. **Title sync** — first action of each teammate is to set the multiplexer pane title to the same `<ticket>:<role>` string via OSC escape: `printf '\033]0;<ticket>:<role>\007'`. Without this, `by-worktree` layout mode cannot identify which pane belongs to which ticket.
 3. **Layout** — run `bash ${CLAUDE_PLUGIN_ROOT}/lib/layout-dispatch.sh <persisted-mode>` immediately after every team spawn, every `/superteam:ticket`, every `/superteam:retry`, every `/superteam:gc`. **On cmux this is a no-op** (cmux groups splits natively); it regroups panes only for tmux/iTerm2. Do NOT consider the team "ready" until layout has been applied.
 4. **Rework routing** — on `ISSUES_FOUND`, rework task `owner` pre-pinned to original implementer; re-review task `owner` pre-pinned to original reviewer. The dependency cascade replays automatically.

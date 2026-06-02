@@ -44,17 +44,28 @@ echo ""
 
 # ── 2. Behavior fork must be documented ──────────────────────────────────────
 echo "--- Behavior fork ---"
-check "planner.md documents 'top-level' spawn path (multiplexer-spawn.sh)" \
-  "grep -qE 'multiplexer-spawn\.sh|top.level' \"$PLANNER\""
+# Issue #81: multiplexer-spawn.sh removed; spawn path is the Agent tool in BOTH modes.
+check "planner.md does NOT reference removed multiplexer-spawn.sh" \
+  "! grep -qE 'multiplexer-spawn\.sh' \"$PLANNER\""
 
-check "planner.md documents 'subagent' spawn path (Agent tool / in-process)" \
-  "grep -qiE 'in.process|Agent tool' \"$PLANNER\""
+check "planner.md documents Agent-tool spawn path (cmux/tmux render it natively)" \
+  "grep -qiE 'Agent tool|Agent\\(' \"$PLANNER\""
 
 check "planner.md contains notice message for subagent mode" \
   "grep -qi 'Running in subagent mode' \"$PLANNER\""
 
 check "planner.md states no multiplexer panes in subagent mode" \
   "grep -qiE 'no multiplexer pane|no.*pane' \"$PLANNER\""
+
+# Issue #81: the obsolete dispatch script + skill + test must be gone.
+check "lib/multiplexer-spawn.sh has been removed" \
+  "[ ! -f \"$REPO_ROOT/lib/multiplexer-spawn.sh\" ]"
+
+check "skills/multiplexer-spawn/ has been removed" \
+  "[ ! -d \"$REPO_ROOT/skills/multiplexer-spawn\" ]"
+
+check "tests/multiplexer-spawn.sh has been removed" \
+  "[ ! -f \"$REPO_ROOT/tests/multiplexer-spawn.sh\" ]"
 
 echo ""
 
